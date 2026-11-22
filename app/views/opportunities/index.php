@@ -106,9 +106,9 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
       <!-- Date Range Filter -->
       <div class="search-input-field date-filter" style="display: flex; align-items: center; gap: 6px; padding: 0 14px;">
         <i data-lucide="calendar" class="field-icon"></i>
-        <input type="date" name="date_from" id="search-date-from" value="<?= e($dateFrom) ?>" placeholder="From" title="Start date from" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 13px; color: var(--slate-text);">
-        <span style="color: var(--slate-muted); font-size: 12px;">to</span>
-        <input type="date" name="date_to" id="search-date-to" value="<?= e($dateTo) ?>" placeholder="To" title="Start date to" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 13px; color: var(--slate-text);">
+        <input type="date" name="date_from" id="search-date-from" value="<?= e($dateFrom) ?>" placeholder="From" title="Start date from" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
+        <span style="color: var(--slate-muted); font-size: 13px;">to</span>
+        <input type="date" name="date_to" id="search-date-to" value="<?= e($dateTo) ?>" placeholder="To" title="Start date to" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
       </div>
 
       <button type="submit" class="btn btn-primary search-action-btn" id="search-action-btn" onclick="handleSearchSubmit(event)">
@@ -206,7 +206,7 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
       <div class="results-badge" id="results-count-badge">
         <?= $totalNum . ' ' . ($totalNum === 1 ? 'Opportunity' : 'Opportunities') ?>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm btn-reset-all" id="btn-reset-all-filters" onclick="resetAllFilters()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; border-radius: var(--radius-full); cursor: pointer; border: 1px solid var(--slate-border); background: #ffffff;">
+      <button type="button" class="btn btn-ghost btn-sm btn-reset-all" id="btn-reset-all-filters" onclick="resetAllFilters()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 14px; border-radius: var(--radius-full); cursor: pointer; border: 1px solid var(--slate-border); background: #ffffff;">
         <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> Reset All Filters
       </button>
     </div>

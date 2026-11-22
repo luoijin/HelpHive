@@ -101,4 +101,13 @@ declare(strict_types=1);
       </div>
     </div>
   </section>
+
+  <!-- Section 4: Call to Action Banner -->
+  <section class="banner-section" style="padding-top: 60px; padding-bottom: 60px;">
+    <div class="banner-inner">
+      <h2 class="banner-title">Your Community Needs You.</h2>
+      <p class="banner-sub">Join HelpHive and bring more helping hands to your mission.</p>
+      <button type="button" class="btn btn-banner" onclick="openModal('signup-modal')" style="border: none; cursor: pointer;">Register your Organization</button>
+    </div>
+  </section>
 </div>

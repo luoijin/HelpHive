@@ -28,6 +28,10 @@ return [
     // Public
     // ---------------------------------------------------------------
     ['GET',  '/',                               'HomeController@index'],             // G
+    ['GET',  '/about',                          'HomeController@about'],             // G
+    ['GET',  '/faqs',                           'HomeController@faqs'],              // G
+    ['GET',  '/contact',                        'HomeController@contact'],           // G
+    ['POST', '/contact',                        'HomeController@submitContact'],     // G
 
     // ---------------------------------------------------------------
     // Authentication

@@ -164,9 +164,10 @@ final class AuthController
         $firstName = trim($_POST['first_name'] ?? '');
         $lastName = trim($_POST['last_name'] ?? '');
         $fullName = trim($firstName . ' ' . $lastName);
+        $location = trim($_POST['location'] ?? '');
 
-        if ($email === '' || $fullName === '' || $password === '') {
-            Flash::error('Please fill in all required fields.');
+        if ($email === '' || $fullName === '' || $password === '' || $firstName === '' || $lastName === '' || $location === '') {
+            Flash::error('Please fill in all required fields including your city location.');
             redirect($signupModalUrl);
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 $user = Auth::user() ?? ($user ?? []);
 ?>
 <!-- REGISTER ORGANIZATION VIEW (User-Side Form with Abstract Background) -->
-<section id="view-register-org" class="page-view active org-register-page-section">
+<section id="view-register-org" class="page-view active org-register-page-section" style="background-image: url('<?= asset('assets/images/abstract-bg.png') ?>');">
   <div class="org-register-container">
     <div class="org-register-card">
       <div class="org-form-header">

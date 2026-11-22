@@ -8,7 +8,7 @@ declare(strict_types=1);
     <div class="footer-col brand-col">
       <div class="footer-brand">
         <a href="/" aria-label="HelpHive Home">
-          <img src="<?= asset('assets/images/small-logo.png') ?>" alt="HelpHive" class="footer-logo-img">
+          <img src="<?= asset('assets/images/designs/logo.png') ?>" alt="HelpHive" class="footer-logo-img">
         </a>
       </div>
       <p class="footer-tagline">Small Acts, Lasting Impact.</p>
@@ -23,6 +23,7 @@ declare(strict_types=1);
     <div class="footer-col">
       <h4 class="footer-col-title">Get Involved</h4>
       <ul class="footer-nav-list">
+        <li><a href="/about">About HelpHive</a></li>
         <li><a href="/opportunities">Search Opportunities</a></li>
         <li><a href="/register?role=organization">Register Organization</a></li>
       </ul>
@@ -32,8 +33,8 @@ declare(strict_types=1);
     <div class="footer-col">
       <h4 class="footer-col-title">Support</h4>
       <ul class="footer-nav-list">
-        <li><a href="/#faqs" onclick="if(window.location.pathname !== '/') { window.location.href = '/#faqs'; }">FAQ</a></li>
-        <li><a href="#" onclick="alert('Contact HelpHive Support:\nEmail: support@helphive.org\nPhone: +63 32 123 4567\nLocation: Cebu City, Philippines'); return false;">Contact Us</a></li>
+        <li><a href="/faqs">FAQ</a></li>
+        <li><a href="/contact">Contact Us</a></li>
       </ul>
     </div>
   </div>

@@ -15,17 +15,18 @@ if ($userEmail === '' && !empty($currentUser['id'])) {
 }
 ?>
 <!-- 4. VOLUNTEER REGISTRATION FORM (Figma 381:11859) -->
-<section id="view-volunteer-reg" class="page-view active" style="display: block;">
-  <div class="section-container max-w-700">
-    <a href="/opportunities/<?= (int) $opp['id'] ?>" class="btn-back" style="text-decoration: none;">
-      <i data-lucide="arrow-left"></i> Back to Opportunity
-    </a>
+<section id="view-volunteer-reg" class="page-view active org-register-page-section" style="background-image: url('<?= asset('assets/images/abstract-bg.png') ?>');">
+  <div class="org-register-container">
+    <div style="margin-bottom: 20px;">
+      <a href="/opportunities/<?= (int) $opp['id'] ?>" class="btn-back" style="text-decoration: none;">
+        <i data-lucide="arrow-left"></i> Back to Opportunity
+      </a>
+    </div>
 
-    <div class="form-card-container">
-      <div class="form-header">
-        <span class="sub-header-pill">VOLUNTEER REGISTRATION</span>
-        <h2 class="form-title">Fill out this form</h2>
-        <p class="form-required-notice">*All fields are required</p>
+    <div class="org-register-card">
+      <div class="org-form-header">
+        <h1 class="org-form-main-title">VOLUNTEER REGISTRATION</h1>
+        <p class="org-form-main-subtitle">Complete this registration form to join and reserve your spot in this opportunity.</p>
       </div>
 
       <form action="/opportunities/<?= (int) $opp['id'] ?>/register" method="POST" id="volunteer-registration-form">
@@ -38,37 +39,42 @@ if ($userEmail === '' && !empty($currentUser['id'])) {
           <p id="reg-form-opp-org"><?= e($opp['org_name'] ?? 'HelpHive Partner') ?> &bull; <?= e(date('M d, Y', strtotime($opp['start_at'] ?? 'now'))) ?></p>
         </div>
 
-        <fieldset class="form-section">
-          <legend class="form-section-legend">Your Information</legend>
-          <p class="form-section-desc">Use your account details to complete your registration.</p>
-
-          <div class="form-group">
-            <label for="reg-full-name">Full name*</label>
-            <input type="text" id="reg-full-name" name="full_name" required placeholder="Enter your full name" value="<?= e($currentUser['name'] ?? '') ?>">
+        <div class="form-section-block">
+          <div class="form-section-header">
+            <h2 class="form-section-title">Your Information</h2>
+            <p class="form-section-desc">Use your account details to complete your registration.</p>
           </div>
 
           <div class="form-group">
-            <label for="reg-email">Email Address*</label>
-            <input type="email" id="reg-email" name="email" required placeholder="johnSmith@example.com" value="<?= e($userEmail) ?>">
+            <label for="reg-full-name" class="form-field-label">Full Name <span class="text-danger">*</span></label>
+            <input type="text" id="reg-full-name" name="full_name" required placeholder="Enter your full name" value="<?= e($currentUser['name'] ?? '') ?>" class="form-control-unified">
           </div>
 
           <div class="form-group">
-            <label for="reg-phone">Contact Number*</label>
-            <input type="tel" id="reg-phone" name="phone" required placeholder="+63 9XX XXX XXXX">
-          </div>
-        </fieldset>
-
-        <fieldset class="form-section">
-          <legend class="form-section-legend">A Few More Details</legend>
-
-          <div class="form-group">
-            <label for="reg-reason">Why would you like to volunteer?</label>
-            <textarea id="reg-reason" name="reason" rows="3" placeholder="Tell the organizer a little about your interest"></textarea>
+            <label for="reg-email" class="form-field-label">Email Address <span class="text-danger">*</span></label>
+            <input type="email" id="reg-email" name="email" required placeholder="johnSmith@example.com" value="<?= e($userEmail) ?>" class="form-control-unified">
           </div>
 
           <div class="form-group">
-            <label for="reg-notes">Is there anything you want to ask or tell us?</label>
-            <textarea id="reg-notes" name="notes" rows="2" placeholder="Let us know what's on your mind"></textarea>
+            <label for="reg-phone" class="form-field-label">Contact Number <span class="text-danger">*</span></label>
+            <input type="tel" id="reg-phone" name="phone" required placeholder="+63 9XX XXX XXXX" class="form-control-unified">
+          </div>
+        </div>
+
+        <div class="form-section-block">
+          <div class="form-section-header">
+            <h2 class="form-section-title">A Few More Details</h2>
+            <p class="form-section-desc">Help the organizer coordinate activity logistics and preparation.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-reason" class="form-field-label">Why would you like to volunteer?</label>
+            <textarea id="reg-reason" name="reason" rows="3" placeholder="Tell the organizer a little about your interest" class="form-control-unified"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-notes" class="form-field-label">Is there anything you want to ask or tell us?</label>
+            <textarea id="reg-notes" name="notes" rows="2" placeholder="Let us know what's on your mind" class="form-control-unified"></textarea>
           </div>
 
           <div class="checkbox-group">
@@ -84,11 +90,13 @@ if ($userEmail === '' && !empty($currentUser['id'])) {
               <span class="checkbox-label">I agree to follow the organizer's instructions or safety guidelines.</span>
             </label>
           </div>
-        </fieldset>
+        </div>
 
-        <div class="form-submit-wrap">
-          <button type="submit" class="btn btn-primary btn-full">Submit Registration</button>
-          <p class="submit-disclaimer">Review your details before submitting.</p>
+        <div class="form-submit-block">
+          <button type="submit" class="btn btn-primary btn-full org-submit-btn">Submit Registration</button>
+          <p class="form-terms-text">
+            Review your details before submitting. You will receive a confirmation upon completion.
+          </p>
         </div>
       </form>
     </div>

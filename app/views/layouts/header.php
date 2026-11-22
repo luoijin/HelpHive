@@ -11,9 +11,9 @@ $userName = $currentUser['name'] ?? 'Volunteer';
   <div class="nav-container">
     <!-- Left Section: Logo + Navigation Links Beside It -->
     <div class="nav-left">
-      <!-- Brand Logo: One Help(black)Hive(yellow) -->
+      <!-- Brand Logo: HelpHive -->
       <a href="/" class="brand-logo" aria-label="HelpHive Home">
-        <span class="brand-name"><span class="logo-help">Help</span><span class="logo-hive">Hive</span></span>
+        <img src="<?= asset('assets/images/designs/logo-text.png') ?>" alt="HelpHive" class="logo-img">
       </a>
 
       <!-- Navigation Links (directly beside the logo on the left) -->

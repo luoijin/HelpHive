@@ -272,10 +272,89 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.custom-role-dropdown').forEach(d => d.classList.remove('open'));
     }
 
+    if (!e.target.closest('.custom-location-dropdown')) {
+      document.querySelectorAll('.custom-location-dropdown').forEach(d => d.classList.remove('open'));
+    }
+
     if (!e.target.closest('.filter-dropdown')) {
       document.querySelectorAll('.filter-panel:not(#location-dropdown-panel):not(#dropdown-distance)').forEach(p => p.classList.remove('show'));
     }
   });
+
+  // Client-side real-time validation and submit validation for modals
+  const signupForm = document.querySelector('#signup-modal form');
+  if (signupForm) {
+    const signupInputs = signupForm.querySelectorAll('input:not([type="hidden"])');
+    signupInputs.forEach(input => {
+      input.addEventListener('input', () => {
+        if (input.value.trim() !== '') {
+          input.classList.remove('field-invalid');
+        }
+      });
+      input.addEventListener('blur', () => {
+        if (input.hasAttribute('required') && input.value.trim() === '') {
+          input.classList.add('field-invalid');
+        } else {
+          input.classList.remove('field-invalid');
+        }
+      });
+    });
+
+    signupForm.addEventListener('submit', (e) => {
+      let hasError = false;
+      const reqInputs = signupForm.querySelectorAll('input[required]');
+      reqInputs.forEach(inp => {
+        if (!inp.value || inp.value.trim() === '') {
+          hasError = true;
+          if (inp.id === 'signup-location-input') {
+            const trigger = document.querySelector('#signup-location-dropdown .location-dropdown-trigger');
+            if (trigger) trigger.classList.add('field-invalid');
+          } else {
+            inp.classList.add('field-invalid');
+          }
+        } else {
+          inp.classList.remove('field-invalid');
+        }
+      });
+
+      if (hasError) {
+        e.preventDefault();
+        const firstInvalid = signupForm.querySelector('.field-invalid');
+        if (firstInvalid) {
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (typeof firstInvalid.focus === 'function') firstInvalid.focus();
+        }
+      }
+    });
+  }
+
+  const loginForm = document.querySelector('#login-modal form');
+  if (loginForm) {
+    loginForm.querySelectorAll('input:not([type="hidden"])').forEach(input => {
+      input.addEventListener('input', () => {
+        if (input.value.trim() !== '') input.classList.remove('field-invalid');
+      });
+      input.addEventListener('blur', () => {
+        if (input.hasAttribute('required') && input.value.trim() === '') {
+          input.classList.add('field-invalid');
+        } else {
+          input.classList.remove('field-invalid');
+        }
+      });
+    });
+    loginForm.addEventListener('submit', (e) => {
+      let hasError = false;
+      loginForm.querySelectorAll('input[required]').forEach(inp => {
+        if (!inp.value || inp.value.trim() === '') {
+          hasError = true;
+          inp.classList.add('field-invalid');
+        } else {
+          inp.classList.remove('field-invalid');
+        }
+      });
+      if (hasError) e.preventDefault();
+    });
+  }
 
   // Handle ESC key for modals
   document.addEventListener('keydown', (e) => {
@@ -1250,6 +1329,59 @@ function filterCauseAndSearch(causeName) {
 /* ========================================================
    ROLE SELECTOR DROPDOWN ("I want to join as")
    ======================================================== */
+function toggleSignupLocationDropdown(dropdownId) {
+  const el = document.getElementById(dropdownId);
+  if (!el) return;
+  const isOpen = el.classList.contains('open');
+  document.querySelectorAll('.custom-location-dropdown').forEach(d => d.classList.remove('open'));
+  if (!isOpen) {
+    el.classList.add('open');
+    adjustSignupLocationMenuDirection(el);
+  }
+}
+
+function adjustSignupLocationMenuDirection(container) {
+  const menu = container.querySelector('.signup-location-menu');
+  const trigger = container.querySelector('.location-dropdown-trigger');
+  if (!menu || !trigger) return;
+
+  const triggerRect = trigger.getBoundingClientRect();
+  const menuHeight = 240;
+  const spaceBelow = window.innerHeight - triggerRect.bottom;
+  const spaceAbove = triggerRect.top;
+
+  // If not enough space below (< 240px) but more space above, open upward
+  if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
+    menu.classList.add('drop-up');
+    menu.classList.remove('drop-down');
+  } else {
+    menu.classList.add('drop-down');
+    menu.classList.remove('drop-up');
+  }
+}
+
+function selectSignupLocation(locVal, optionEl) {
+  const input = document.getElementById('signup-location-input');
+  const display = document.getElementById('signup-location-display');
+  const dropdown = document.getElementById('signup-location-dropdown');
+  const trigger = dropdown ? dropdown.querySelector('.location-dropdown-trigger') : null;
+
+  if (input) input.value = locVal;
+  if (display) {
+    display.textContent = locVal;
+    display.classList.remove('is-placeholder');
+  }
+
+  if (trigger) {
+    trigger.classList.remove('field-invalid');
+  }
+
+  if (dropdown) {
+    dropdown.querySelectorAll('.location-dropdown-item').forEach(item => item.classList.remove('selected'));
+    if (optionEl) optionEl.classList.add('selected');
+    dropdown.classList.remove('open');
+  }
+}
 function toggleRoleDropdown(dropdownId) {
   const el = document.getElementById(dropdownId);
   if (!el) return;

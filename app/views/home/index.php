@@ -131,70 +131,6 @@ declare(strict_types=1);
     </div>
   </section>
 
-  <!-- About HelpHive Section -->
-  <section id="about" class="about-section">
-    <div class="section-container">
-      <div class="about-grid">
-        <div class="about-text-content">
-          <span class="about-eyebrow">ABOUT HELPHIVE</span>
-          <h2 class="section-title">Empowering Communities Through <span class="text-yellow">Purposeful Action</span></h2>
-          <p class="about-lead">
-            HelpHive is a community-driven volunteering platform dedicated to bridging the gap between compassionate individuals and passionate grassroots organizations.
-          </p>
-          <p class="about-description">
-            We believe that every small act of kindness creates a ripple effect of hope. Whether it's restoring local coastlines, tutoring youth, packing food boxes for families, or caring for sheltered animals, HelpHive makes giving back transparent, accessible, and deeply rewarding.
-          </p>
-          <div class="about-stats-row">
-            <div class="about-stat-item">
-              <span class="about-stat-number">100%</span>
-              <span class="about-stat-label">Verified Service Hours</span>
-            </div>
-            <div class="about-stat-item">
-              <span class="about-stat-number">4+</span>
-              <span class="about-stat-label">Core Impact Causes</span>
-            </div>
-            <div class="about-stat-item">
-              <span class="about-stat-number">Direct</span>
-              <span class="about-stat-label">Community Impact</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="about-cards-col">
-          <div class="about-feature-box">
-            <div class="about-feature-icon">
-              <i data-lucide="heart-handshake"></i>
-            </div>
-            <div class="about-feature-info">
-              <h3>Connect With Purpose</h3>
-              <p>Discover local initiatives aligned with your personal passions, schedule, and skillset.</p>
-            </div>
-          </div>
-
-          <div class="about-feature-box">
-            <div class="about-feature-icon">
-              <i data-lucide="shield-check"></i>
-            </div>
-            <div class="about-feature-info">
-              <h3>Verified Organizations</h3>
-              <p>Every nonprofit and community group is reviewed by administrators to ensure meaningful and safe volunteer experiences.</p>
-            </div>
-          </div>
-
-          <div class="about-feature-box">
-            <div class="about-feature-icon">
-              <i data-lucide="award"></i>
-            </div>
-            <div class="about-feature-info">
-              <h3>Track Your Real Impact</h3>
-              <p>Log attendance, earn verified community service hours, and download official participation reports anytime.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- FAQs Section -->
   <section id="faqs" class="section-container max-w-700" style="padding-top: 60px; padding-bottom: 40px;">
     <div class="section-heading text-center" style="margin-bottom: 32px;">
@@ -239,7 +175,7 @@ declare(strict_types=1);
     <div class="banner-inner">
       <h2 class="banner-title">A Kinder World Begins With You.</h2>
       <p class="banner-sub">Find a cause you care about and turn your kindness into action.</p>
-      <a href="/opportunities" class="btn btn-banner" style="text-decoration: none; display: inline-block;">Learn About HelpHive</a>
+      <a href="/about" class="btn btn-banner" style="text-decoration: none; display: inline-block;">Learn About HelpHive</a>
     </div>
   </section>
 </section>
