@@ -16,12 +16,18 @@ declare(strict_types=1);
         <p class="hero-description">
           Discover opportunities to give back, support local organizations, and make a positive impact where it matters most. HelpHive connects volunteers with meaningful ways to serve their communities because even the smallest contribution can inspire great change.
         </p>
-        <div class="hero-cta-wrap">
-          <a href="/opportunities" class="btn hero-btn">
-            View all opportunities
-            <i data-lucide="arrow-right"></i>
-          </a>
-        </div>
+        <form class="hero-cta-wrap discovery-form" action="/opportunities" method="get" role="search">
+          <label class="search-input-field keyword">
+            <i data-lucide="search" class="field-icon"></i>
+            <input type="search" name="keyword" maxlength="180" placeholder="Keyword or interest" aria-label="Keyword or interest">
+          </label>
+          <label class="search-input-field location">
+            <i data-lucide="map-pin" class="field-icon"></i>
+            <input type="search" name="location" maxlength="160" placeholder="City or province" aria-label="City or province">
+          </label>
+          <button type="submit" class="btn hero-btn">Search <i data-lucide="arrow-right"></i></button>
+        </form>
+        <a class="browse-all" href="/opportunities">View all opportunities</a>
       </div>
     </div>
   </div>

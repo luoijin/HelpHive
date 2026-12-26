@@ -323,7 +323,9 @@ final class AuthController
         }
 
         Auth::login($user);
-        Flash::success('Welcome back, ' . $user['full_name'] . '!');
+        if ($user['role'] !== Auth::ADMIN) {
+            Flash::success('Welcome back, ' . $user['full_name'] . '!');
+        }
 
         if ($user['role'] === Auth::ORGANIZATION) {
             redirect('/org/dashboard');

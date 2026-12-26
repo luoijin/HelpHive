@@ -153,5 +153,5 @@ These are recorded with fixes in `docs/KNOWN_GAPS.md`.
 | Static dataset | `OPPORTUNITIES_DATA` in `app.js` is merged into the client list, so sample items appear even when the database has rows | Client list built only from server data |
 | Filters without columns | Distance, type, good for, duration, skills exist only in the client | Add columns or tables, or remove the controls |
 | Pagination | Control is static; all results render on one page | Server-side pagination |
-| Saved opportunities | Bookmark state lives in browser memory only; `/volunteer/saved` always receives an empty list | Persist in a `saved_opportunities` table |
+| Saved opportunities | Each session loads bookmark IDs from the database. Cards optimistically update and roll back on failure. | Resolved, G-17. Closed and withdrawn bookmarks remain removable. |
 | Past events | No filter on `start_at` or `registration_deadline` | Hide or mark closed events |

@@ -13,11 +13,11 @@ $directory = $view === 'admin/users';
   <?php foreach ($userList as $u): ?>
     <tr>
       <td><div class="row">
-        <b class="avatar"><?= e(strtoupper(substr($u['full_name'], 0, 1))) ?></b>
+        <b class="avatar <?= $u['is_active'] ? 'active-user' : 'inactive-user' ?>" title="<?= $u['is_active'] ? 'Active' : 'Deactivated' ?>"><?= e(strtoupper(substr($u['full_name'], 0, 1))) ?></b>
         <div><strong><?= e($u['full_name']) ?></strong><span><?= e($u['email']) ?></span></div>
       </div></td>
       <td><?= e(ucfirst($u['role'])) ?></td>
-      <td><span class="badge <?= $u['is_active'] ? 'approved' : 'rejected' ?>"><?= $u['is_active'] ? 'Active' : 'Disabled' ?></span></td>
+      <td><span class="badge <?= $u['is_active'] ? 'approved' : 'rejected' ?>"><?= $u['is_active'] ? 'Active' : 'Deactivated' ?></span></td>
       <td><?= e(date('M j, Y', strtotime($u['created_at']))) ?></td>
       <?php if ($directory): ?>
         <td>

@@ -85,7 +85,7 @@ final class UserModel
     /** Five most recently created accounts, with a stable tie-breaker. */
     public function recentSignups(): array
     {
-        $st = $this->db->prepare('SELECT full_name, email, role, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 5');
+        $st = $this->db->prepare('SELECT full_name, email, role, is_active, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 5');
         $st->execute();
         return $st->fetchAll();
     }

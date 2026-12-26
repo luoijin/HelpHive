@@ -5,6 +5,10 @@ $currentUser = Auth::user();
 $isLoggedIn = $currentUser !== null;
 $userRole = $currentUser['role'] ?? 'guest';
 $userName = $currentUser['name'] ?? 'Volunteer';
+$bookmarkCount = 0;
+if ($userRole === Auth::VOLUNTEER) {
+    $bookmarkCount = (new SavedOpportunityModel(Database::connection()))->countForUser((int) Auth::id());
+}
 ?>
 <!-- ================= HEADER / NAVBAR ================= -->
 <header class="main-header">
@@ -62,7 +66,7 @@ $userName = $currentUser['name'] ?? 'Volunteer';
                 </a>
                 <a href="/volunteer/saved" class="dropdown-link">
                   <i data-lucide="bookmark" class="menu-icon"></i>
-                  <span>Saved Opportunities</span>
+                  <span>Saved Opportunities <b data-saved-count><?= (int) $bookmarkCount ?></b></span>
                 </a>
                 <a href="/volunteer/registrations" class="dropdown-link">
                   <i data-lucide="clipboard-list" class="menu-icon"></i>
@@ -100,10 +104,7 @@ $userName = $currentUser['name'] ?? 'Volunteer';
                   <i data-lucide="layout-dashboard" class="menu-icon"></i>
                   <span>Volunteer Dashboard</span>
                 </a>
-                <a href="/volunteer/saved" class="dropdown-link">
-                  <i data-lucide="bookmark" class="menu-icon"></i>
-                  <span>Saved Opportunities</span>
-                </a>
+
                 <a href="/volunteer/registrations" class="dropdown-link">
                   <i data-lucide="clipboard-list" class="menu-icon"></i>
                   <span>My Applications</span>

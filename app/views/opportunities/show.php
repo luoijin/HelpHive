@@ -33,9 +33,12 @@ $opp = $opportunity ?? [
       <div class="detail-body">
         <div class="detail-header-section">
           <span class="tag-badge cause" style="margin-bottom: 12px; display: inline-block;"><?= e($opp['cause_area']) ?></span>
-          <h1 class="detail-title"><?= e($opp['title']) ?></h1>
+          <div class="opp-header-row">
+            <h1 class="detail-title"><?= e($opp['title']) ?></h1>
+            <?php require __DIR__ . '/bookmark.php'; ?>
+          </div>
           <p class="detail-org-name"><?= e($opp['org_name'] ?? 'HelpHive Partner') ?></p>
-          <p class="opp-desc" style="font-size: 16px;"><?= e($opp['description']) ?></p>
+          <p class="tag-meta detail-location"><i data-lucide="map-pin"></i><?= e($opp['location']) ?></p>
         </div>
 
         <!-- Quick Info Bar (Figma Node 308:42930) -->
@@ -46,7 +49,7 @@ $opp = $opportunity ?? [
           </div>
           <div class="info-box">
             <div class="label">Duration</div>
-            <div class="val"><?= e($opp['duration'] ?? 'One day') ?></div>
+            <div class="val"><?= e((string) round((strtotime($opp['end_at']) - strtotime($opp['start_at'])) / 3600, 2)) ?> hours</div>
           </div>
           <div class="info-box">
             <div class="label">Location</div>
@@ -54,7 +57,7 @@ $opp = $opportunity ?? [
           </div>
           <div class="info-box">
             <div class="label">Available Slots</div>
-            <div class="val"><?= (int) ($opp['capacity'] ?? 0) ?> volunteers</div>
+            <div class="val"><?= (int) ($opp['remaining'] ?? $opp['capacity'] ?? 0) ?> volunteers</div>
           </div>
           <div class="info-box">
             <div class="label">Suitable for</div>
@@ -62,7 +65,8 @@ $opp = $opportunity ?? [
           </div>
         </div>
 
-        <h3 class="detail-section-title">About this opportunity</h3>
+        <p class="tag-meta detail-deadline"><i data-lucide="calendar-clock"></i> Register by <?= e(date('M j, Y, g:i A', strtotime($opp['registration_deadline']))) ?></p>
+        <h2 class="detail-section-title">About this opportunity</h2>
         <p class="detail-text"><?= nl2br(e($opp['description'])) ?></p>
 
         <?php if (!empty($opp['requirements'])): ?>
@@ -93,8 +97,12 @@ $opp = $opportunity ?? [
         </div>
 
         <!-- Action Button -->
-        <div class="detail-cta-wrap">
-          <?php if (Auth::user()): ?>
+        <div class="detail-cta-wrap" id="registration-action">
+          <?php if (strtotime($opp['registration_deadline']) < time()): ?>
+            <button type="button" class="btn btn-cause btn-full" disabled>Registration closed</button>
+          <?php elseif ((int) ($opp['remaining'] ?? $opp['capacity']) <= 0): ?>
+            <button type="button" class="btn btn-cause btn-full" disabled>Registration full</button>
+          <?php elseif (Auth::user()): ?>
             <a href="/opportunities/<?= (int) $opp['id'] ?>/register" class="btn btn-cause btn-full" style="padding: 16px; font-size: 18px; text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center;">
               Register for this Opportunity
             </a>
@@ -107,4 +115,5 @@ $opp = $opportunity ?? [
       </div>
     </div>
   </div>
+  <script>window.SAVED_OPPORTUNITY_IDS = <?= json_encode($isSaved ? [(int) $opp['id']] : []) ?>;</script>
 </section>

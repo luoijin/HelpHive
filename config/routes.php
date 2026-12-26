@@ -50,8 +50,8 @@ return [
     ['GET',  '/opportunities',                  'OpportunityController@index'],      // G, V, O
     ['GET',  '/opportunities/{id}',             'OpportunityController@show'],       // G, V, O
     ['GET',  '/opportunities/{id}/register',    'RegistrationController@showRegister'], // V, O
-    ['POST', '/opportunities/{id}/save',        'VolunteerController@saveOpportunity'], // V, O
-    ['POST', '/opportunities/{id}/unsave',      'VolunteerController@unsaveOpportunity'], // V, O
+    ['POST', '/opportunities/{id}/save',        'VolunteerController@saveOpportunity'], // V
+    ['POST', '/opportunities/{id}/unsave',      'VolunteerController@unsaveOpportunity'], // V
 
     // ---------------------------------------------------------------
     // Volunteer & Community: registration
@@ -64,7 +64,7 @@ return [
     // ---------------------------------------------------------------
     ['GET',  '/volunteer/dashboard',            'VolunteerController@dashboard'],    // V, O
     ['GET',  '/volunteer/registrations',        'VolunteerController@registrations'],// V, O
-    ['GET',  '/volunteer/saved',                'VolunteerController@saved'],        // V, O
+    ['GET',  '/volunteer/saved',                'VolunteerController@saved'],        // V
     ['GET',  '/volunteer/hours',                'VolunteerController@hours'],        // V, O (verified and pending shown separately)
     ['POST', '/volunteer/hours/{id}/claim',     'VolunteerController@claimHours'],   // V, O (owner of registration {id})
 

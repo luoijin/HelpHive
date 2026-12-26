@@ -4,13 +4,16 @@ declare(strict_types=1);
 /** Opportunity search and owner-scoped management. */
 final class OpportunityModel
 {
+    /** Share the request database connection. */
     public function __construct(private PDO $db) {}
 
+    /** Treat wildcard characters in free text literally. */
     private function escapeLike(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
+    /** Return the requested page of public results in chronological order. */
     public function allPublished(
         ?string $keyword = null,
         ?string $cause = null,
@@ -28,7 +31,7 @@ final class OpportunityModel
         $params = [];
         if (!$includeClosed) { $sql .= ' AND o.registration_deadline >= NOW()'; }
 
-        if (!empty($keyword)) {
+        if ($keyword !== null && $keyword !== '') {
             $escaped = $this->escapeLike(trim($keyword));
             $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2)';
             $params['kw1'] = '%' . $escaped . '%';
@@ -38,7 +41,7 @@ final class OpportunityModel
             $sql .= ' AND o.cause_area = :cause';
             $params['cause'] = $cause;
         }
-        if (!empty($location) && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
+        if ($location !== null && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
             $sql .= ' AND o.location LIKE :loc';
             $params['loc'] = '%' . $this->escapeLike(trim($location)) . '%';
         }
@@ -51,7 +54,7 @@ final class OpportunityModel
             $params['date_to'] = date('Y-m-d 23:59:59', strtotime($dateTo));
         }
 
-        $sql .= ' ORDER BY o.start_at ASC';
+        $sql .= ' ORDER BY o.start_at ASC, o.id ASC';
         if ($limit > 0) {
             $sql .= ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         }
@@ -61,6 +64,7 @@ final class OpportunityModel
         return $st->fetchAll();
     }
 
+    /** Count all matches before applying the page offset. */
     public function countPublished(
         ?string $keyword = null,
         ?string $cause = null,
@@ -76,7 +80,7 @@ final class OpportunityModel
         $params = [];
         if (!$includeClosed) { $sql .= ' AND o.registration_deadline >= NOW()'; }
 
-        if (!empty($keyword)) {
+        if ($keyword !== null && $keyword !== '') {
             $escaped = $this->escapeLike(trim($keyword));
             $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2)';
             $params['kw1'] = '%' . $escaped . '%';
@@ -86,7 +90,7 @@ final class OpportunityModel
             $sql .= ' AND o.cause_area = :cause';
             $params['cause'] = $cause;
         }
-        if (!empty($location) && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
+        if ($location !== null && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
             $sql .= ' AND o.location LIKE :loc';
             $params['loc'] = '%' . $this->escapeLike(trim($location)) . '%';
         }
@@ -104,10 +108,11 @@ final class OpportunityModel
         return (int) $st->fetchColumn();
     }
 
+    /** Fetch a public listing with its remaining confirmed capacity. */
     public function findPublished(int $id): ?array
     {
         $st = $this->db->prepare(
-            'SELECT o.*, org.name AS org_name, org.contact_email AS org_email
+            'SELECT o.*, o.capacity - (SELECT COUNT(*) FROM registrations r WHERE r.opportunity_id = o.id AND r.status = \'registered\') AS remaining, org.name AS org_name, org.contact_email AS org_email
              FROM opportunities o
              JOIN organizations org ON org.id = o.organization_id
              WHERE o.id = :id AND o.status = \'published\' AND org.is_approved = 1 AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = org.user_id AND owner.is_active = 1) LIMIT 1'
@@ -117,6 +122,7 @@ final class OpportunityModel
         return $row ?: null;
     }
 
+    /** Look up a listing for subsequent permission checks. */
     public function find(int $id): ?array
     {
         $st = $this->db->prepare(
@@ -130,6 +136,7 @@ final class OpportunityModel
         return $row ?: null;
     }
 
+    /** List opportunities belonging to one organization. */
     public function forOrganization(int $orgId): array
     {
         $st = $this->db->prepare('SELECT * FROM opportunities WHERE organization_id = :oid ORDER BY id DESC');
@@ -137,6 +144,7 @@ final class OpportunityModel
         return $st->fetchAll();
     }
 
+    /** Insert a validated opportunity for its owner. */
     public function create(array $data): int
     {
         $st = $this->db->prepare(
@@ -164,6 +172,7 @@ final class OpportunityModel
         return (int) $this->db->lastInsertId();
     }
 
+    /** Update an opportunity within the owning organization. */
     public function update(int $id, int $orgId, array $data): bool
     {
         $st = $this->db->prepare(
@@ -215,6 +224,7 @@ final class OpportunityModel
         return $st->rowCount() === 1;
     }
 
+    /** Cancel a listing and return the affected registrations. */
     public function cancelOpportunity(int $id, int $orgId): ?array
     {
         $this->db->beginTransaction();
@@ -248,6 +258,7 @@ final class OpportunityModel
         }
     }
 
+    /** Remove an unpublished draft owned by this organization. */
     public function deleteDraft(int $id, int $orgId): bool
     {
         $st = $this->db->prepare('DELETE FROM opportunities WHERE id = :id AND organization_id = :oid AND status = \'draft\'');
@@ -255,6 +266,7 @@ final class OpportunityModel
         return $st->rowCount() === 1;
     }
 
+    /** Return registration and attendance rows for an owned listing. */
     public function registrationsWithAttendance(int $oppId, int $orgId): array
     {
         $sql = 'SELECT r.id AS registration_id, r.status AS registration_status, u.full_name AS volunteer_name, u.email,

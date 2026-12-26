@@ -1,5 +1,7 @@
 # HelpHive - Architecture
 
+The administrator layout owns navigation, role metrics, review confirmations, the weekly activity panel and the admin inbox. Volunteers own bookmark rows. Server-rendered cards and detail state initialize the client. Only confirmed responses can remove saved items. Public discovery excludes withdrawn listings while saved results keep an unavailable entry.
+
 Status snapshot: codebase as of 2026-11-13 (Sprint 3). This document describes what the code does today. Where the implementation differs from the intended design, the difference is recorded in `docs/KNOWN_GAPS.md`.
 
 ## 1. Purpose and scope

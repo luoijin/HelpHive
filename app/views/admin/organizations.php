@@ -18,9 +18,9 @@ $rows = array_filter($organizations, static fn(array $row): bool => $status === 
   <?php foreach ($rows as $org): ?>
     <article class="application" id="org-<?= (int) $org['id'] ?>">
       <div class="row">
-        <span class="avatar"><i data-lucide="building-2"></i></span>
+        <span class="avatar org-<?= e($org['review_status']) ?>" title="<?= e(ucfirst($org['review_status'])) ?>"><i data-lucide="building-2"></i></span>
         <div class="grow"><h3><?= e($org['name']) ?></h3><?= e($org['location']) ?></div>
-        <span class="badge <?= e($org['review_status']) ?>"><?= e(ucfirst($org['review_status'])) ?></span>
+        <span class="badge org-<?= e($org['review_status']) ?> <?= e($org['review_status']) ?>"><?= e(ucfirst($org['review_status'])) ?></span>
       </div>
       <p><?= nl2br(e($org['description'])) ?></p>
       <div class="row contacts">

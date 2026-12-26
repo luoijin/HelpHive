@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Volunteer dashboard, saved listings, registrations and hour claims. */
 final class VolunteerController
 {
     /** GET /volunteer/dashboard */
@@ -54,57 +55,70 @@ final class VolunteerController
         ]);
     }
 
-    /** GET /volunteer/saved */
+    /** GET /volunteer/saved — Always load the complete private list. */
     public function saved(): void
     {
-        $user = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
-        $savedModel = new SavedOpportunityModel(Database::connection());
-        $savedList = $savedModel->allForUser((int) $user['id']);
-
+        $user = Auth::requireRole(Auth::VOLUNTEER);
+        $model = new SavedOpportunityModel(Database::connection());
+        $saved = $model->listForUser((int) $user['id']);
         view('volunteer/saved', [
             'title' => 'Saved Opportunities — HelpHive',
-            'savedOpportunities' => $savedList,
+            'savedOpportunities' => $saved,
+            'savedOpportunityIds' => array_column($saved, 'id'),
         ]);
     }
 
     /** POST /opportunities/{id}/save */
     public function saveOpportunity(int $id): void
     {
-        $user = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
-        $savedModel = new SavedOpportunityModel(Database::connection());
-        $savedModel->save((int) $user['id'], $id);
-
-        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
-            || (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'));
-
-        if ($isAjax) {
-            header('Content-Type: application/json');
-            echo json_encode(['status' => 'ok', 'saved' => true, 'id' => $id]);
-            exit;
-        }
-
-        Flash::success('Opportunity saved to your bookmarks!');
-        redirect('/opportunities/' . $id);
+        $this->bookmark($id, true);
     }
 
     /** POST /opportunities/{id}/unsave */
     public function unsaveOpportunity(int $id): void
     {
-        $user = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
-        $savedModel = new SavedOpportunityModel(Database::connection());
-        $savedModel->unsave((int) $user['id'], $id);
+        $this->bookmark($id, false);
+    }
 
-        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
-            || (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'));
-
-        if ($isAjax) {
-            header('Content-Type: application/json');
-            echo json_encode(['status' => 'ok', 'saved' => false, 'id' => $id]);
-            exit;
+    /** Verify the owner and respond with the persisted state, or redirect a normal form. */
+    private function bookmark(int $id, bool $save): void
+    {
+        $user = Auth::requireRole(Auth::VOLUNTEER);
+        $owner = (int) $user['id'];
+        $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+            || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+        $status = 200;
+        $error = '';
+        try {
+            $model = new SavedOpportunityModel(Database::connection());
+            $published = $save && (new OpportunityModel(Database::connection()))->findPublished($id);
+            if ($save && (!$published || !$model->save($owner, $id))) {
+                $status = 404;
+                $error = 'This opportunity is no longer available to save.';
+            } elseif (!$save) {
+                $model->unsave($owner, $id);
+            }
+            $count = $model->countForUser($owner);
+        } catch (PDOException $ex) {
+            error_log('Bookmark update failed: ' . $ex->getMessage());
+            $status = 503;
+            $error = 'Could not update your saved opportunities. Please try again.';
         }
-
-        Flash::info('Opportunity removed from saved bookmarks.');
-        redirect('/volunteer/saved');
+        if ($json) {
+            http_response_code($status);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode($error ? ['status' => 'error', 'message' => $error] : [
+                'status' => 'ok', 'id' => $id, 'saved' => $save, 'count' => $count,
+            ]);
+            return;
+        }
+        if ($error) {
+            Flash::error($error);
+        } else {
+            Flash::success($save ? 'Opportunity saved.' : 'Bookmark removed.');
+        }
+        redirect($save && !$error ? '/opportunities/' . $id : '/volunteer/saved');
     }
 
     /** POST /volunteer/hours/{id}/claim */

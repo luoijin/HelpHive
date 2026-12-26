@@ -1,5 +1,9 @@
 # HelpHive
 
+### Saved opportunities
+
+Fresh installations include bookmarks. On older databases missing the table apply `database/migrations/001_saved_opportunities.sql`. The composite key prevents duplicates. MySQL already indexes opportunity_id for its foreign key on existing installs. The saved page and bookmark writes are volunteer-only. Administrators access notifications at `/admin/notifications`.
+
 HelpHive is a centralized community volunteering web platform that connects volunteers with local nonprofit organizations. Volunteers browse, register for, and track community service opportunities such as cleanups, donation drives, and outreach programs. Organizations publish opportunities, mark attendance, verify service hours, and export participation reports. Administrators approve organizations and manage accounts.
 
 Project timeline: four Agile Scrum sprints concluding on December 12, 2026.

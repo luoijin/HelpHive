@@ -19,7 +19,7 @@ $userMode = Auth::user() ? 'user' : 'guest';
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>?v=<?= filemtime(BASE_PATH . '/public/assets/css/style.css') ?>">
 </head>
-<body data-mode="<?= e($userMode) ?>">
+<body data-mode="<?= e($userMode) ?>" data-bookmark-role="<?= e(Auth::user()['role'] ?? 'guest') ?>">
 
   <?php require __DIR__ . '/header.php'; ?>
 
@@ -30,6 +30,7 @@ $userMode = Auth::user() ? 'user' : 'guest';
 
   <?php require __DIR__ . '/footer.php'; ?>
   <?php require __DIR__ . '/modals.php'; ?>
+  <div class="sr-only" id="bookmark-feedback" role="status" aria-live="polite"></div>
 
   <script src="<?= asset('assets/js/app.js') ?>?v=<?= filemtime(BASE_PATH . '/public/assets/js/app.js') ?>"></script>
   <script>

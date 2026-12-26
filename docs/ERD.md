@@ -1,5 +1,7 @@
 # HelpHive - Entity Relationship Diagram
 
+Saved opportunities link a volunteer to an opportunity by composite primary key. The opportunity index supports reverse lookups. Losing published status retains the row, while deleting the parent account or opportunity cascades.
+
 Source of truth for the DDL is `database/schema.sql`. Column-level detail is in `DATABASE_SCHEMA.md`.
 
 ## 1. ERD with attributes

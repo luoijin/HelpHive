@@ -21,7 +21,7 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
         <a href="?role=<?= e($key) ?>&amp;date=<?= e($dateKey) ?>" <?= $key === $role ? 'aria-current="true"' : '' ?>><?= e($label) ?></a>
       <?php endforeach; ?>
     </div>
-    <div class="dial" aria-label="<?= e($labels[$role]) ?>: <?= $percent ?>%">
+    <div class="dial <?= e($role) ?>" aria-label="<?= e($labels[$role]) ?>: <?= $percent ?>%">
       <?php for ($tick = 0; $tick < 60; ++$tick): ?>
         <i aria-hidden="true" class="<?= $tick < round($percent * .6) ? 'filled' : '' ?>" style="--angle:<?= $tick * 6 ?>deg"></i>
       <?php endfor; ?>
@@ -30,10 +30,10 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
     <div class="role-caption"><span><?= e($labels[$role]) ?> &middot; <?= $amount ?> of <?= $total ?></span>
       <a href="/admin/users?role=<?= e($role) ?>">View users <i data-lucide="arrow-up-right"></i></a>
     </div>
-    <div class="track"><span style="width:<?= $percent ?>%"></span></div>
+    <div class="track"><span class="<?= e($role) ?>" style="width:<?= $percent ?>%"></span></div>
     <div class="totals">
       <?php foreach ($labels as $key => $label): ?>
-        <a href="/admin/users?role=<?= e($key) ?>"><?= e($label) ?><strong><?= (int) ($roles[$key] ?? 0) ?></strong></a>
+        <a class="<?= e($key) ?>" href="/admin/users?role=<?= e($key) ?>"><?= e($label) ?><strong><?= (int) ($roles[$key] ?? 0) ?></strong></a>
       <?php endforeach; ?>
     </div>
   </section>
@@ -78,10 +78,9 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
     <div class="bar"><h2>Approval queue <span class="count"><?= count($queue) ?></span></h2><a href="/admin/organizations">View all <i data-lucide="arrow-right"></i></a></div>
     <?php if (!$queue): ?>
       <div class="reviewed">
-        <div class="row review-complete"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><h3>All applications reviewed</h3></div>
         <?php foreach (array_slice($organizations, 0, 4) as $partner): ?>
-          <div class="row"><div class="grow"><?= e($partner['name']) ?></div>
-            <span class="badge <?= e($partner['review_status']) ?>"><?= e(ucfirst($partner['review_status'])) ?></span>
+          <div class="row"><span class="avatar org-<?= e($partner['review_status']) ?>" aria-hidden="true"><i data-lucide="building-2"></i></span><div class="grow"><?= e($partner['name']) ?></div>
+            <span class="badge org-<?= e($partner['review_status']) ?> <?= e($partner['review_status']) ?>"><?= e(ucfirst($partner['review_status'])) ?></span>
           </div>
         <?php endforeach; ?>
       </div>
@@ -89,7 +88,7 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
     <?php foreach (array_slice($queue, 0, 4) as $org): ?>
       <article class="application">
         <div class="row">
-          <span class="avatar"><i data-lucide="building-2"></i></span>
+          <span class="avatar org-pending" title="Pending"><i data-lucide="building-2"></i></span>
           <div class="grow"><h3><?= e($org['name']) ?></h3><?= e($org['location']) ?></div>
           <span class="badge pending">Pending</span>
         </div>
@@ -107,7 +106,7 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
     <div class="bar"><h2>Recent signups</h2><a href="/admin/users">All <i data-lucide="arrow-right"></i></a></div>
     <?php foreach ($recent as $user): ?>
       <a class="person" href="/admin/users?<?= e(http_build_query(['q' => $user['email']])) ?>">
-        <b class="avatar"><?= e(strtoupper(substr($user['full_name'],0,1))) ?></b>
+        <b class="avatar <?= $user['is_active'] ? 'active-user' : 'inactive-user' ?>" title="<?= $user['is_active'] ? 'Active' : 'Deactivated' ?>"><?= e(strtoupper(substr($user['full_name'],0,1))) ?></b>
         <div class="grow"><h3><?= e($user['full_name']) ?></h3><?= e(ucfirst($user['role'])) ?></div>
         <span><?= e(date('M j', strtotime($user['created_at']))) ?></span>
       </a>
@@ -115,7 +114,6 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
   </section>
   <section class="soft impact">
     <div class="bar"><h2>Community impact</h2></div>
-    <i data-lucide="clock-3"></i>
     <strong><?= number_format((float) $stats['total_verified_hours'], 2) ?></strong>
     <p>Verified volunteer hours</p>
     <a href="/admin/organizations?status=approved"><i data-lucide="building-2"></i><?= $approved ?> approved organizations <i data-lucide="arrow-up-right"></i></a>

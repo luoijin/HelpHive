@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Phase C — Saved opportunities
+- Saved rows now survive reload and login, with volunteer-only controls, account-specific counts, error rollback and retained closed entries.
+
+### Phase A — Admin workspace
+
+- Updated the admin rail, drawer, status indicators, shared spacing, centered search and weekly scrolling. Kept administrators in their own inbox and preserved form actions on confirmation.
+
 ### Fixed
 - **G-03 (Exports)**: Fixed argument count mismatch in `ReportController::pdf` by loading organization details and passing `$org['name']` to `PdfExporter::download($rows, $orgName, $filename)`.
 - **G-01 (Visibility)**: Added `OpportunityModel::findPublished($id)` to restrict public `GET /opportunities/{id}` views to opportunities with status `published`, keeping drafts and cancelled opportunities inaccessible by direct URL while preserving `find()` for owner routes.

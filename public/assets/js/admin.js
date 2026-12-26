@@ -32,9 +32,26 @@ document.addEventListener('submit', event => {
   dialog.showModal();
 });
 
+const profile = document.querySelector('.profile');
+document.addEventListener('click', event => {
+  if (profile && !profile.contains(event.target)) profile.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && profile?.open) {
+    profile.open = false;
+    profile.querySelector('summary').focus();
+  }
+});
+profile?.addEventListener('focusout', event => {
+  if (event.relatedTarget && !profile.contains(event.relatedTarget)) profile.open = false;
+});
+
 const drawer = document.getElementById('admin-drawer');
 document.querySelectorAll('.rail-toggle').forEach(toggle => {
-  toggle.addEventListener('click', () => drawer.showModal());
+  toggle.addEventListener('click', () => {
+    if (profile) profile.open = false;
+    drawer.showModal();
+  });
 });
 drawer.addEventListener('click', event => {
   if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) drawer.close();

@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 $opportunitiesList = $opportunities ?? [];
-$keyword = $_GET['keyword'] ?? '';
-$location = $_GET['location'] ?? '';
-$selectedCause = $_GET['cause'] ?? '';
-$selectedDistance = $_GET['distance'] ?? '';
-$dateFrom = $_GET['date_from'] ?? '';
-$dateTo = $_GET['date_to'] ?? '';
+$keyword = $criteria['keyword'] ?? '';
+$location = $criteria['location'] ?? '';
+$selectedCause = $criteria['cause'] ?? '';
+$selectedDistance = $criteria['distance'] ?? '';
+$dateFrom = $criteria['date_from'] ?? '';
+$dateTo = $criteria['date_to'] ?? '';
 
 $page = (int) ($currentPage ?? 1);
 $totalP = (int) ($totalPages ?? 1);
@@ -24,23 +24,27 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
 <!-- 2. SEARCH OPPORTUNITIES VIEW (Figma 308:40548) -->
 <section id="view-search" class="page-view active" style="display: block;">
   <div class="section-container">
+    <div class="section-heading discovery-heading">
+      <h1 class="section-title">Volunteer opportunities</h1>
+    </div>
+    <?php if (!empty($searchError)): ?><p class="search-error" role="alert"><?= e($searchError) ?></p><?php endif; ?>
     <!-- Search Header Bar -->
-    <form action="/opportunities" method="GET" class="search-top-bar" id="search-filter-form" onsubmit="handleSearchSubmit(event)">
+    <form action="/opportunities" method="GET" class="search-top-bar" id="search-filter-form" aria-label="Search opportunities" onsubmit="handleSearchSubmit(event)">
       <div class="search-input-field keyword">
         <i data-lucide="search" class="field-icon"></i>
-        <input type="text" name="keyword" id="search-keyword" value="<?= e($keyword) ?>" placeholder="Search by keyword, skill, or interest" oninput="applyFilters()">
+        <input type="text" name="keyword" id="search-keyword" value="<?= e($keyword) ?>" placeholder="Search by keyword or interest" maxlength="180" aria-label="Keyword">
       </div>
-      
+
       <!-- Location with PH Cities Dropdown (Default is Any) -->
       <div class="search-input-field location filter-dropdown" id="location-field-wrapper">
         <i data-lucide="map-pin" class="field-icon"></i>
-        <input type="text" name="location" id="search-location" value="<?= !empty($location) ? e($location) : 'Any' ?>" placeholder="Any City / Province" autocomplete="off" onfocus="showLocationDropdown()" onclick="showLocationDropdown()" oninput="handleLocationInput()">
-        <button type="button" class="clear-field-btn" onclick="clearLocation()"><i data-lucide="x"></i></button>
+        <input type="text" name="location" id="search-location" aria-label="City or province" maxlength="160" value="<?= e($location) ?>" placeholder="Any City / Province" autocomplete="off" onfocus="showLocationDropdown()" onclick="showLocationDropdown()" oninput="handleLocationInput()">
+        <button type="button" aria-label="Clear location" class="clear-field-btn" onclick="clearLocation()"><i data-lucide="x"></i></button>
         <div class="filter-panel location-dropdown-panel" id="location-dropdown-panel">
           <div class="panel-header">Select City / Province (Philippines)</div>
           <div class="location-options-list" id="location-options-list">
             <button type="button" class="location-opt <?= (empty($location) || strtolower($location) === 'any') ? 'active' : '' ?>" onclick="selectLocation('Any')"><strong>Any City / Province (All)</strong></button>
-            
+
             <div class="location-group-title">Metro Manila (NCR)</div>
             <button type="button" class="location-opt" onclick="selectLocation('Manila')">Manila</button>
             <button type="button" class="location-opt" onclick="selectLocation('Quezon City')">Quezon City</button>
@@ -50,7 +54,7 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
             <button type="button" class="location-opt" onclick="selectLocation('Mandaluyong City')">Mandaluyong City</button>
             <button type="button" class="location-opt" onclick="selectLocation('Pasay City')">Pasay City</button>
             <button type="button" class="location-opt" onclick="selectLocation('Parañaque City')">Parañaque City</button>
-            
+
             <div class="location-group-title">Cebu &amp; Central Visayas</div>
             <button type="button" class="location-opt" onclick="selectLocation('Cebu City')">Cebu City</button>
             <button type="button" class="location-opt" onclick="selectLocation('Lapu-Lapu City')">Lapu-Lapu City</button>
@@ -106,18 +110,21 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
       <!-- Date Range Filter -->
       <div class="search-input-field date-filter" style="display: flex; align-items: center; gap: 6px; padding: 0 14px;">
         <i data-lucide="calendar" class="field-icon"></i>
-        <input type="date" name="date_from" id="search-date-from" value="<?= e($dateFrom) ?>" placeholder="From" title="Start date from" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
+        <input type="date" aria-label="From date" name="date_from" id="search-date-from" value="<?= e($dateFrom) ?>" placeholder="From" title="Start date from"  style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
         <span style="color: var(--slate-muted); font-size: 13px;">to</span>
-        <input type="date" name="date_to" id="search-date-to" value="<?= e($dateTo) ?>" placeholder="To" title="Start date to" onchange="applyFilters()" style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
+        <input type="date" aria-label="To date" name="date_to" id="search-date-to" value="<?= e($dateTo) ?>" placeholder="To" title="Start date to"  style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
       </div>
 
-      <button type="submit" class="btn btn-primary search-action-btn" id="search-action-btn" onclick="handleSearchSubmit(event)">
+      <?php if ($selectedCause !== ''): ?><input type="hidden" name="cause" value="<?= e($selectedCause) ?>"><?php endif; ?>
+      <?php if (!empty($criteria['include_closed'])): ?><input type="hidden" name="include_closed" value="1"><?php endif; ?>
+      <button type="submit" class="btn btn-primary search-action-btn" id="search-action-btn" >
         Search
       </button>
     </form>
 
-    <!-- Filter Row with Dropdowns -->
-    <div class="filters-row">
+    <details class="listing-filters" open>
+      <summary class="filter-chip"><i data-lucide="sliders-horizontal"></i>Filters on this page</summary>
+      <div class="filters-row">
       <div class="filter-dropdown">
         <button type="button" class="filter-chip" onclick="toggleDropdown('dropdown-location-type')">
           Location Type <i data-lucide="chevron-down"></i>
@@ -201,53 +208,24 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
       </div>
     </div>
 
+    </details>
+
     <!-- Result Badge & Counter + Reset All Filters -->
     <div class="results-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-      <div class="results-badge" id="results-count-badge">
+      <div class="results-badge" id="results-count-badge" aria-live="polite">
         <?= $totalNum . ' ' . ($totalNum === 1 ? 'Opportunity' : 'Opportunities') ?>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm btn-reset-all" id="btn-reset-all-filters" onclick="resetAllFilters()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 14px; border-radius: var(--radius-full); cursor: pointer; border: 1px solid var(--slate-border); background: #ffffff;">
+      <button type="button" class="btn btn-ghost btn-sm btn-reset-all" id="btn-reset-all-filters" onclick="window.location.assign('/opportunities')" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 14px; border-radius: var(--radius-full); cursor: pointer; border: 1px solid var(--slate-border); background: #ffffff;">
         <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> Reset All Filters
       </button>
     </div>
 
     <!-- Opportunity Cards List -->
-    <div class="opportunities-list" id="opportunities-container">
+    <div class="opportunities-list" id="opportunities-container" data-server-results>
       <?php if (!empty($opportunitiesList)): ?>
         <?php foreach ($opportunitiesList as $opp): ?>
           <?php $isSaved = in_array((int) $opp['id'], $savedList, true); ?>
-          <article class="opportunity-card" onclick="window.location.href='/opportunities/<?= (int) $opp['id'] ?>'">
-            <div class="opp-thumbnail">
-              <img src="<?= e($opp['image_url'] ?? asset('assets/images/3f7a0de487a85a9f0d684274dbdcef0b89a3b92d.png')) ?>" alt="<?= e($opp['title']) ?>" onerror="this.src='https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?w=600&auto=format&fit=crop&q=80'">
-            </div>
-            <div class="opp-content">
-              <div class="opp-header-row">
-                <div>
-                  <h3 class="opp-title"><?= e($opp['title']) ?></h3>
-                  <span class="opp-org"><?= e($opp['org_name'] ?? 'HelpHive Partner') ?></span>
-                </div>
-                <button type="button" class="bookmark-btn <?= $isSaved ? 'saved' : '' ?>" 
-                        title="<?= $isSaved ? 'Remove Bookmark' : 'Save Opportunity' ?>" 
-                        onclick="event.stopPropagation(); toggleSaveOpportunity(event, '<?= (int) $opp['id'] ?>')">
-                  <i data-lucide="bookmark" <?= $isSaved ? 'style="fill: var(--primary-yellow);"' : '' ?>></i>
-                </button>
-              </div>
-
-              <p class="opp-desc"><?= e($opp['description']) ?></p>
-
-              <div class="opp-tags-row">
-                <span class="tag-badge cause"><?= e($opp['cause_area']) ?></span>
-                <span class="tag-badge"><?= e($opp['location_type'] ?? 'On-site') ?></span>
-                <span class="tag-meta">
-                  <i data-lucide="map-pin"></i> <?= e($opp['location']) ?>
-                </span>
-                <span class="tag-meta">
-                  <i data-lucide="calendar"></i> <?= e(date('M d, Y', strtotime($opp['start_at'] ?? 'now'))) ?>
-                </span>
-                <span class="tag-badge">Capacity: <?= (int) ($opp['capacity'] ?? 0) ?></span>
-              </div>
-            </div>
-          </article>
+          <?php require __DIR__ . '/card.php'; ?>
         <?php endforeach; ?>
       <?php else: ?>
         <div class="empty-state" style="text-align: center; color: var(--slate-muted); padding: 48px 16px; background: #fff; border: 1px solid var(--slate-border); border-radius: var(--radius-lg); width: 100%;">
@@ -258,6 +236,7 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
     </div>
 
     <!-- Pagination -->
+    <div id="filtered-empty" class="empty-state" hidden>No matches on this page. <a href="/opportunities">Clear filters</a></div>
     <div class="pagination-wrap" id="pagination-controls">
       <?php if ($page > 1): ?>
         <a href="<?= e($buildPageUrl($page - 1)) ?>" class="pagination-btn" id="prev-page" title="Previous Page"><i data-lucide="chevron-left"></i></a>
@@ -290,7 +269,7 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
   </div>
 
   <script>
-    window.SERVER_OPPORTUNITIES = <?= json_encode($opportunitiesList) ?>;
+    window.SERVER_OPPORTUNITIES = <?= json_encode($opportunitiesList, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
     window.SAVED_OPPORTUNITY_IDS = <?= json_encode($savedList) ?>;
     window.SERVER_PAGE = <?= (int) $page ?>;
     window.TOTAL_PAGES = <?= (int) $totalP ?>;

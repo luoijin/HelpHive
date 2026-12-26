@@ -211,9 +211,7 @@ const OPPORTUNITIES_DATA = [
 // App State
 let currentLayer = 'guest';
 let selectedOpportunity = OPPORTUNITIES_DATA[0];
-let savedOpportunities = new Set(
-  Array.isArray(window.SAVED_OPPORTUNITY_IDS) ? window.SAVED_OPPORTUNITY_IDS.map(String) : []
-);
+const savedOpportunities = new Set();
 let myApplications = [
   {
     oppId: 'animal-shelter-assistant',
@@ -247,9 +245,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) {
     lucide.createIcons();
   }
-  renderOpportunitiesList();
+  if (!document.querySelector('[data-server-results]')) renderOpportunitiesList();
   renderApplicationsList();
-  renderSavedList();
 
   // Close dropdowns on outside click
   document.addEventListener('click', (e) => {
@@ -460,7 +457,7 @@ function normalizeOpportunity(raw) {
   const skills = raw.skills || 'General Volunteering';
   const capacity = raw.capacity || 25;
   const image = raw.image || raw.image_url || '/assets/images/3f7a0de487a85a9f0d684274dbdcef0b89a3b92d.png';
-  const fallbackImg = raw.fallbackImg || 'https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?w=600&auto=format&fit=crop&q=80';
+  const fallbackImg = image;
   const description = raw.description || 'Join this meaningful opportunity to support local community initiatives.';
   const about = raw.about || raw.description || 'HelpHive connects volunteers with organizations doing vital community work.';
   const requirements = raw.requirements || 'Please bring comfortable attire and personal water bottle.';
@@ -518,6 +515,12 @@ function goToOpportunityPage(page) {
   }
 }
 
+function escapeCardText(value) {
+  const node = document.createElement('span');
+  node.textContent = String(value ?? '');
+  return node.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
 function renderOpportunitiesList(data, pageNum) {
   const container = document.getElementById('opportunities-container');
   const countBadge = document.getElementById('results-count-badge');
@@ -550,38 +553,33 @@ function renderOpportunitiesList(data, pageNum) {
   const pagedData = dataset.slice(startIdx, startIdx + CLIENT_PER_PAGE);
 
   container.innerHTML = pagedData.map(opp => {
-    const isSaved = savedOpportunities.has(String(opp.id)) || (opp.slug && savedOpportunities.has(opp.slug));
     return `
-      <article class="opportunity-card" onclick="window.location.href='/opportunities/${opp.id}'">
+      <article class="opportunity-card" onclick="window.location.href='/opportunities/${Number(opp.id)}'">
         <div class="opp-thumbnail">
-          <img src="${opp.image}" alt="${opp.title}" onerror="this.src='${opp.fallbackImg}'">
+          <img src="${escapeCardText(opp.image)}" alt="${escapeCardText(opp.title)}">
         </div>
         <div class="opp-content">
           <div class="opp-header-row">
             <div>
-              <h3 class="opp-title">${opp.title}</h3>
-              <span class="opp-org">${opp.org}</span>
+              <h3 class="opp-title">${escapeCardText(opp.title)}</h3>
+              <span class="opp-org">${escapeCardText(opp.org)}</span>
             </div>
-            <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" 
-                    title="${isSaved ? 'Remove Bookmark' : 'Save Opportunity'}"
-                    onclick="event.stopPropagation(); toggleSaveOpportunity(event, '${opp.id}')">
-              <i data-lucide="bookmark" ${isSaved ? 'style="fill: var(--primary-yellow);"' : ''}></i>
-            </button>
+            ${bookmarkButton(opp.id)}
           </div>
 
-          <p class="opp-desc">${opp.description}</p>
+          <p class="opp-desc">${escapeCardText(opp.description)}</p>
 
           <div class="opp-tags-row">
-            <span class="tag-badge cause">${opp.cause}</span>
-            <span class="tag-badge">${opp.type}</span>
+            <span class="tag-badge cause">${escapeCardText(opp.cause)}</span>
+            <span class="tag-badge">${escapeCardText(opp.type)}</span>
             <span class="tag-meta">
-              <i data-lucide="map-pin"></i> ${opp.city}
+              <i data-lucide="map-pin"></i> ${escapeCardText(opp.city)}
             </span>
             <span class="tag-meta">
-              <i data-lucide="calendar"></i> ${opp.schedule}
+              <i data-lucide="calendar"></i> ${escapeCardText(opp.schedule)}
             </span>
-            <span class="tag-badge">Capacity: ${opp.capacity}</span>
-            <span class="tag-badge">Good for ${opp.goodFor.toLowerCase()}</span>
+            <span class="tag-badge">Capacity: ${escapeCardText(opp.capacity)}</span>
+            <span class="tag-badge">Good for ${escapeCardText(opp.goodFor.toLowerCase())}</span>
           </div>
         </div>
       </article>
@@ -646,7 +644,7 @@ function renderOpportunityDetailHtml(opp) {
             <i data-lucide="external-link"></i> Full Page View
           </a>
         </div>
-        <h1 class="detail-title">${opp.title}</h1>
+        <div class="opp-header-row"><h1 class="detail-title">${opp.title}</h1>${bookmarkButton(opp.id)}</div>
         <p class="detail-org-name">${opp.org}</p>
         <p class="opp-desc" style="font-size: 16px;">${opp.description}</p>
       </div>
@@ -815,102 +813,102 @@ function renderApplicationsList() {
   }
 }
 
-function toggleSaveOpportunity(e, oppId) {
-  if (e) e.stopPropagation();
-  const isUser = (document.body && document.body.getAttribute('data-mode') === 'user')
-    || !!document.querySelector('.nav-actions.user-only')
-    || (window.CURRENT_USER && window.CURRENT_USER.id);
+/**
+ * Render a role-aware bookmark for dynamically rendered cards and detail dialogs.
+ */
+function bookmarkButton(id) {
+  if (!['guest', 'volunteer'].includes(document.body.dataset.bookmarkRole)) return '';
+  const key = String(Number(id));
+  const saved = savedOpportunities.has(key);
+  const title = saved ? 'Remove bookmark' : 'Save opportunity';
+  return `<button type="button" class="bookmark-btn ${saved ? 'saved' : ''}" data-bookmark="${key}"
+            aria-label="${title}" title="${title}" aria-pressed="${saved}"
+            onclick="toggleSaveOpportunity(event, this.dataset.bookmark)">
+            <i data-lucide="bookmark"></i></button>`;
+}
 
-  if (!isUser) {
-    if (typeof openModal === 'function') {
-      openModal('login-modal');
-    }
-    showToast('Please log in to save opportunities to your bookmarks.');
-    return;
+const pendingBookmarks = new Set();
+window.addEventListener('pageshow', event => {
+  if (event.persisted && document.querySelector('[data-bookmark], #saved-opportunities-container')) {
+    window.location.reload();
   }
+});
 
-  const idStr = String(oppId);
-  const numId = parseInt(oppId, 10);
-  const isCurrentlySaved = savedOpportunities.has(idStr) || (!isNaN(numId) && savedOpportunities.has(numId));
-  const endpoint = isCurrentlySaved 
-    ? `/opportunities/${numId}/unsave` 
-    : `/opportunities/${numId}/save`;
+/** Synchronize every occurrence without replacing search results or the saved list. */
+function bookmarkFeedback(message) {
+  const region = document.getElementById('bookmark-feedback');
+  if (region) region.textContent = message;
+  showToast(message);
+}
 
-  // CSRF token from page form if available
-  const csrfInput = document.querySelector('input[name="csrf"]');
-  const csrfToken = csrfInput ? csrfInput.value : '';
-
-  const formData = new FormData();
-  if (csrfToken) formData.append('csrf', csrfToken);
-
-  fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest'
-    },
-    body: formData
-  })
-  .then(res => res.json())
-  .catch(() => ({ status: 'ok', saved: !isCurrentlySaved }))
-  .then(data => {
-    if (isCurrentlySaved) {
-      savedOpportunities.delete(idStr);
-      if (!isNaN(numId)) savedOpportunities.delete(numId);
-      showToast('Removed from Saved Opportunities');
-    } else {
-      savedOpportunities.add(idStr);
-      if (!isNaN(numId)) savedOpportunities.add(numId);
-      showToast('Saved to your bookmarks!');
-    }
-    renderOpportunitiesList(getFilteredOpportunities(), clientCurrentPage);
-    renderSavedList();
+function paintBookmark(key, saved, count) {
+  if (saved) savedOpportunities.add(key);
+  else savedOpportunities.delete(key);
+  document.querySelectorAll(`[data-bookmark="${key}"]`).forEach(button => {
+    button.classList.toggle('saved', saved);
+    button.setAttribute('aria-pressed', String(saved));
+    button.title = saved ? 'Remove bookmark' : 'Save opportunity';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-busy', String(pendingBookmarks.has(key)));
+  });
+  document.querySelectorAll('[data-saved-count]').forEach(label => {
+    label.textContent = String(count);
   });
 }
 
-function renderSavedList() {
-  const container = document.getElementById('saved-opportunities-container');
-  if (!container) return;
-
-  const savedData = getAllOpportunities().filter(o => savedOpportunities.has(String(o.id)) || (o.slug && savedOpportunities.has(o.slug)));
-  if (savedData.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 48px; background: #fff; border: 1px solid var(--slate-border); border-radius: var(--radius-lg);">
-        <p style="color: var(--slate-muted); font-size: 16px;">You haven't saved any opportunities yet.</p>
-        <button class="btn btn-primary" style="margin-top: 16px;" onclick="navigateTo('search')">Browse Opportunities</button>
-      </div>
-    `;
+/** Optimistic changes are rolled back on session, CSRF, network and database errors. */
+async function toggleSaveOpportunity(event, id) {
+  event.preventDefault();
+  event.stopPropagation();
+  const role = document.body.dataset.bookmarkRole;
+  if (role === 'guest') {
+    openModal('login-modal');
+    return;
+  }
+  const key = String(id);
+  if (role !== 'volunteer' || !/^[1-9]\d*$/.test(key)) return;
+  if (pendingBookmarks.size) {
+    bookmarkFeedback('Please wait for the current bookmark update.');
     return;
   }
 
-  container.innerHTML = savedData.map(opp => `
-    <article class="opportunity-card" onclick="viewOpportunityDetails('${opp.id}')">
-      <div class="opp-thumbnail">
-        <img src="${opp.image}" alt="${opp.title}" onerror="this.src='${opp.fallbackImg}'">
-      </div>
-      <div class="opp-content">
-        <div class="opp-header-row">
-          <div>
-            <h3 class="opp-title">${opp.title}</h3>
-            <span class="opp-org">${opp.org}</span>
-          </div>
-          <button type="button" class="bookmark-btn saved" onclick="toggleSaveOpportunity(event, '${opp.id}')">
-            <i data-lucide="bookmark" style="fill: var(--primary-yellow);"></i>
-          </button>
-        </div>
-        <p class="opp-desc">${opp.description}</p>
-        <div class="opp-tags-row">
-          <span class="tag-badge cause">${opp.cause}</span>
-          <span class="tag-badge">${opp.type}</span>
-          <span class="tag-meta"><i data-lucide="map-pin"></i> ${opp.city}</span>
-          <span class="tag-meta"><i data-lucide="calendar"></i> ${opp.schedule}</span>
-        </div>
-      </div>
-    </article>
-  `).join('');
-
-  if (window.lucide) {
-    lucide.createIcons();
+  const wasSaved = savedOpportunities.has(key);
+  const before = Number(document.querySelector('[data-saved-count]')?.textContent ?? savedOpportunities.size);
+  const action = wasSaved ? 'unsave' : 'save';
+  const container = document.getElementById('saved-opportunities-container');
+  const card = container?.querySelector(`[data-opportunity-id="${key}"]`);
+  const empty = document.getElementById('saved-empty');
+  pendingBookmarks.add(key);
+  paintBookmark(key, !wasSaved, before + (wasSaved ? -1 : 1));
+  if (card && wasSaved) card.hidden = true;
+  try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    if (!csrf) throw new Error('Reload the page to refresh your session.');
+    const response = await fetch(`/opportunities/${key}/${action}`, {
+      method: 'POST', credentials: 'same-origin', redirect: 'error',
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams({ csrf })
+    });
+    if (response.status === 419) throw new Error('Session expired. Reload this page and try again.');
+    if (response.status === 403) throw new Error('Only volunteer accounts can save opportunities.');
+    const data = await response.json();
+    if (!response.ok || data.status !== 'ok' || String(data.id) !== key || data.saved !== !wasSaved || !Number.isInteger(data.count)) {
+      throw new Error(data.message || 'Bookmark update failed.');
+    }
+    paintBookmark(key, data.saved, data.count);
+    if (card && !data.saved) {
+      card.remove();
+      if (empty) empty.hidden = Boolean(container.querySelector('[data-opportunity-id]'));
+    }
+    bookmarkFeedback(data.saved ? 'Opportunity saved.' : 'Bookmark removed.');
+  } catch (error) {
+    paintBookmark(key, wasSaved, before);
+    if (card) card.hidden = false;
+    bookmarkFeedback(error instanceof TypeError || error instanceof SyntaxError
+      ? 'Bookmark update failed. Check your connection or sign in again.' : error.message);
+  } finally {
+    pendingBookmarks.delete(key);
+    document.querySelectorAll(`[data-bookmark="${key}"]`).forEach(button => button.removeAttribute('aria-busy'));
   }
 }
 
@@ -1026,10 +1024,15 @@ function getFilteredOpportunities() {
   const dateTo = dateToEl ? dateToEl.value : '';
 
   const checkedLocs = Array.from(document.querySelectorAll('input[name="locType"]:checked')).map(cb => cb.value);
+  if (checkedLocs.length === document.querySelectorAll('input[name="locType"]').length) checkedLocs.length = 0;
   const checkedCauses = Array.from(document.querySelectorAll('input[name="causeArea"]:checked')).map(cb => cb.value);
+  if (checkedCauses.length === document.querySelectorAll('input[name="causeArea"]').length) checkedCauses.length = 0;
   const checkedGoodFor = Array.from(document.querySelectorAll('input[name="goodFor"]:checked')).map(cb => cb.value);
+  if (checkedGoodFor.length === document.querySelectorAll('input[name="goodFor"]').length) checkedGoodFor.length = 0;
   const checkedDuration = Array.from(document.querySelectorAll('input[name="duration"]:checked')).map(cb => cb.value);
+  if (checkedDuration.length === document.querySelectorAll('input[name="duration"]').length) checkedDuration.length = 0;
   const checkedSkills = Array.from(document.querySelectorAll('input[name="skills"]:checked')).map(cb => cb.value);
+  if (checkedSkills.length === document.querySelectorAll('input[name="skills"]').length) checkedSkills.length = 0;
 
   const dataset = getAllOpportunities();
 
@@ -1108,50 +1111,65 @@ function getFilteredOpportunities() {
 
 function applyFilters() {
   const filtered = getFilteredOpportunities();
-  renderOpportunitiesList(filtered);
-}
-
-function handleSearchSubmit(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
+  const results = document.querySelector('[data-server-results]');
+  if (!results) {
+    renderOpportunitiesList(filtered);
+    return;
   }
-  // Close any open dropdowns
-  hideLocationDropdown();
-  const distPanel = document.getElementById('dropdown-distance');
-  if (distPanel) distPanel.classList.remove('show');
-  document.querySelectorAll('.filter-panel').forEach(p => p.classList.remove('show'));
-
-  // Run filters
-  applyFilters();
-
-  // Update browser URL query string without page reload
-  const params = new URLSearchParams();
-  const kw = document.getElementById('search-keyword')?.value.trim();
-  const rawLoc = document.getElementById('search-location')?.value.trim();
-  const dist = document.getElementById('filter-distance')?.value;
-
-  if (kw) params.set('keyword', kw);
-  if (rawLoc && rawLoc.toLowerCase() !== 'any' && rawLoc.toLowerCase() !== 'any city / province' && rawLoc.toLowerCase() !== 'all') {
-    params.set('location', rawLoc);
-  }
-  if (dist) params.set('distance', dist);
-  const dateFrom = document.getElementById('search-date-from')?.value;
-  const dateTo = document.getElementById('search-date-to')?.value;
-  if (dateFrom) params.set('date_from', dateFrom);
-  if (dateTo) params.set('date_to', dateTo);
-
-  const queryString = params.toString() ? ('?' + params.toString()) : '';
-  window.history.replaceState({}, '', '/opportunities' + queryString);
-
-  // Smooth scroll to results container
-  const container = document.getElementById('opportunities-container');
-  if (container) {
-    const yOffset = -120;
-    const y = container.getBoundingClientRect().top + window.pageYOffset + yOffset;
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  const matches = new Set(filtered.map(item => String(item.id)));
+  const cards = results.querySelectorAll('[data-opportunity-id]');
+  cards.forEach(card => { card.hidden = !matches.has(card.dataset.opportunityId); });
+  const empty = document.getElementById('filtered-empty');
+  if (empty) empty.hidden = !cards.length || matches.size !== 0;
+  const badge = document.querySelector('.results-header [aria-live]');
+  if (badge) {
+    badge.dataset.original ??= badge.textContent.trim();
+    badge.textContent = matches.size === cards.length ? badge.dataset.original : matches.size + ' on this page';
   }
 }
+
+/** Submit text, location and calendar fields to the full, paginated search. */
+function handleSearchSubmit(event) {
+  const form = event.currentTarget;
+  const from = form.querySelector('input[name="date_from"]');
+  const to = form.querySelector('input[name="date_to"]');
+  if (from.value && to.value && to.value < from.value) {
+    event.preventDefault();
+    to.setCustomValidity('Select an end date on or after the start date.');
+    to.reportValidity();
+    return;
+  }
+  const location = form.elements.namedItem('location');
+  if (location && ['any', 'all'].includes(location.value.trim().toLowerCase())) location.value = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('search-filter-form');
+  if (!form) return;
+  const clearDateError = () => form.elements.namedItem('date_to').setCustomValidity('');
+  form.addEventListener('input', clearDateError);
+  const disclosure = document.querySelector('.listing-filters');
+  if (disclosure) {
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const update = () => { disclosure.open = desktop.matches; };
+    update();
+    desktop.addEventListener('change', update);
+  }
+  document.querySelectorAll('.filter-chip[onclick]').forEach(control => {
+    const panel = control.nextElementSibling;
+    if (!panel?.id) return;
+    control.setAttribute('aria-controls', panel.id);
+    const sync = () => control.setAttribute('aria-expanded', String(panel.classList.contains('show')));
+    sync();
+    new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    panel.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        panel.classList.remove('show');
+        control.focus();
+      }
+    });
+  });
+});
 
 /* Location (City/Province Philippines) Handlers */
 function showLocationDropdown() {
@@ -1265,6 +1283,10 @@ function selectAll(groupName) {
 }
 
 function resetAllFilters() {
+  if (document.querySelector('[data-server-results]')) {
+    window.location.assign('/opportunities');
+    return;
+  }
   const kw = document.getElementById('search-keyword');
   if (kw) kw.value = '';
 

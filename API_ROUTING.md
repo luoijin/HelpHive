@@ -42,8 +42,8 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 | GET | `/opportunities` | `OpportunityController@index` | G, V, O |
 | GET | `/opportunities/{id}` | `OpportunityController@show` | G, V, O |
 | GET | `/opportunities/{id}/register` | `RegistrationController@showRegister` | V, O |
-| POST | `/opportunities/{id}/save` | `VolunteerController@saveOpportunity` | V, O |
-| POST | `/opportunities/{id}/unsave` | `VolunteerController@unsaveOpportunity` | V, O |
+| POST | `/opportunities/{id}/save` | `VolunteerController@saveOpportunity` | V |
+| POST | `/opportunities/{id}/unsave` | `VolunteerController@unsaveOpportunity` | V |
 
 ## Volunteer & Community
 
@@ -53,7 +53,7 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 | POST | `/registrations/{id}/cancel` | `RegistrationController@cancel` | V, O (owner) |
 | GET | `/volunteer/dashboard` | `VolunteerController@dashboard` | V, O |
 | GET | `/volunteer/registrations` | `VolunteerController@registrations` | V, O |
-| GET | `/volunteer/saved` | `VolunteerController@saved` | V, O |
+| GET | `/volunteer/saved` | `VolunteerController@saved` | V |
 | GET | `/volunteer/hours` | `VolunteerController@hours` | V, O (verified and pending shown separately) |
 | POST | `/volunteer/hours/{id}/claim` | `VolunteerController@claimHours` | V, O (owner of registration {id}) |
 
@@ -85,6 +85,7 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 | Method | Path | Controller action | Access |
 |---|---|---|---|
 | GET | `/notifications` | `NotificationController@index` | AUTH |
+| GET | `/admin/notifications` | `NotificationController@adminInbox` | A |
 | POST | `/notifications/{id}/read` | `NotificationController@read` | AUTH (owner) |
 | POST | `/notifications/read-all` | `NotificationController@readAll` | AUTH |
 

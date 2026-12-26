@@ -60,15 +60,24 @@ $menuItems = [
     <h1><?= e($links[$section][0]) ?></h1>
     <form class="quick-search" action="/admin/users" method="get" role="search">
       <i data-lucide="search"></i>
-      <input type="search" name="q" placeholder="Search users" maxlength="190" aria-label="Search users by name or email">
+      <input type="search" name="q" placeholder="Search users" value="<?= e($search ?? '') ?>" maxlength="190" aria-label="Search users by name or email">
       <kbd>Ctrl K</kbd>
     </form>
     <div class="identity">
       <a class="primary shortcut" href="/admin/organizations?status=pending" title="Review applications" aria-label="Review applications"><i data-lucide="clipboard-check"></i></a>
       <button type="button" id="appearance" title="Toggle theme" aria-label="Dark mode" aria-pressed="false"><i data-lucide="sun"></i></button>
-      <a href="/admin/notifications" aria-label="Notifications" <?= $section === 'notifications' ? 'aria-current="page"' : '' ?>><i data-lucide="bell"></i></a>
-      <b class="avatar"><?= e(strtoupper(substr($admin['name'], 0, 1))) ?></b>
-      <div><?= e($admin['name']) ?><span>Administrator</span></div>
+      <details class="profile">
+        <summary aria-label="Administrator menu">
+          <b class="avatar"><?= e(strtoupper(substr($admin['name'], 0, 1))) ?></b>
+          <div><?= e($admin['name']) ?><span>Administrator</span></div>
+          <i data-lucide="chevron-down"></i>
+        </summary>
+        <div class="profile-menu" aria-label="Administrator account actions">
+          <a href="/admin/users?role=admin"><i data-lucide="shield"></i>Administrators</a>
+          <a href="/admin/notifications"><i data-lucide="inbox"></i>Notifications</a>
+          <form method="post" action="/logout"><?= Csrf::field() ?><button type="submit"><i data-lucide="log-out"></i>Log out</button></form>
+        </div>
+      </details>
     </div>
   </header>
   <main>

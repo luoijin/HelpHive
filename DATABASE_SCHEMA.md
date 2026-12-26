@@ -1,5 +1,7 @@
 # HelpHive — Database Schema & Architecture
 
+The saved_opportunities primary key covers user_id then opportunity_id. An opportunity_id index supports reverse lookups. The volunteer is the owner of every write. Existing schemas with both cascading foreign keys already have an index on opportunity_id.
+
 ## Overview
 HelpHive uses MySQL 8 (InnoDB engine) with `utf8mb4` character set and `utf8mb4_unicode_ci` collation.
 All queries interact via PHP PDO using prepared statements with `PDO::ATTR_EMULATE_PREPARES => false`.

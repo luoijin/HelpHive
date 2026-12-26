@@ -81,6 +81,8 @@ flowchart LR
 
 ## 5. Administrator actions
 
+Administrators open notifications on `/admin/notifications`. The shared inbox redirects admins there. Read actions use the signed-in owner ID. User activation submits the desired state and keeps the current directory filters.
+
 ```mermaid
 flowchart TD
     A(["Admin logs in"]) --> B["/admin/dashboard<br/>users count, pending organizations,<br/>platform verified hours"]
