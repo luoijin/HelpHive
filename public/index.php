@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 
+// The PHP development router must let the built-in server deliver public assets.
+if (PHP_SAPI === 'cli-server') {
+    $assetPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+    if (str_starts_with($assetPath, '/assets/') && !str_contains($assetPath, "\0")) {
+        $file = realpath(__DIR__ . $assetPath);
+        if ($file && str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR)
+            && is_file($file) && in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)),
+                ['css', 'js', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'woff', 'woff2', 'ico'], true)) {
+            return false;
+        }
+    }
+}
+
 define('BASE_PATH', dirname(__DIR__));
 require BASE_PATH . '/config/env.php';
 loadEnv(BASE_PATH . '/.env');
@@ -33,6 +46,10 @@ set_exception_handler(function (Throwable $e): void {
         }
     }
     exit;
+});
+set_error_handler(function (int $severity, string $message, string $file, int $line): bool {
+    error_log("PHP error {$severity}: {$message} in {$file}:{$line}");
+    return false;
 });
 
 Auth::boot();

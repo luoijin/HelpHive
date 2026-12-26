@@ -235,11 +235,13 @@ The full ERD, column definitions, and state machines are in `docs/ERD.md` and `D
    cd C:\Github\HelpHive
    copy .env.example .env
    ```
-4. Create the database and load the schema, then the seed data:
+4. Set `DB_PASS` in your local `.env` and use `DB_NAME=helphive_mvc`. For a fresh development install, run these commands from the project root in the MySQL client (`mysql -u root -p`).
+   ```sql
+   SOURCE database/schema.sql
+   SOURCE database/seed.sql
    ```
-   mysql -u root < database\schema.sql
-   mysql -u root helphive < database\seed.sql
-   ```
+
+   The schema includes all migrations. Seed only an empty database. For an older MVC installation, back up the database and apply only missing migrations in numeric order. Migration 003 adds `organizations.rejected_at` to distinguish rejected applications from pending ones.
 5. Install PHP dependencies (required for PDF export):
    ```
    composer install
@@ -277,7 +279,7 @@ Environment values are read from `.env`:
 | `APP_ENV` | Environment name | `local` |
 | `DB_HOST` | Database host | `127.0.0.1` |
 | `DB_PORT` | Database port | `3306` |
-| `DB_NAME` | Database name | `helphive` |
+| `DB_NAME` | Database name | `helphive_mvc` |
 | `DB_USER` | Database user | `root` |
 | `DB_PASS` | Database password | empty |
 
@@ -285,17 +287,18 @@ Never commit `.env`. Add `.env` and `vendor/` to `.gitignore`.
 
 ## Test Accounts
 
-`database/seed.sql` creates these accounts. All of them share the single password hash stored in the seed file. To set your own password, generate a hash and update the seed:
+`database/seed.sql` creates local demo accounts. Use these credentials only for local development.
 
-```
-php -r "echo password_hash('YourPassword', PASSWORD_DEFAULT);"
-```
+| Role | Email | Demo password |
+|---|---|---|
+| Administrator | `admin@helphive.org` | `HiveAdmin2026!` |
+| Approved organization | `contact@blueshores.org`, `hello@greenshift.org`, `info@pawscare.org` | `HiveDemo2026` |
+| Pending organization | `readers@example.org` | `HiveDemo2026` |
+| Volunteer | `johnsmith@example.com`, `maria@example.com` | `HiveDemo2026` |
 
-| Role | Email |
-|---|---|
-| Administrator | `admin@helphive.org` |
-| Organization | `contact@blueshores.org`, `hello@greenshift.org`, `info@pawscare.org` |
-| Volunteer | `johnsmith@example.com`, `maria@example.com` |
+The administrator lands on `/admin/dashboard`. Manage Users supports name or email search, a role filter, and activation controls. Approve Organizations lists Cebu Readers for review. Rejection keeps the organization role and removes the application from the pending count. An administrator can approve it later.
+
+The seed schedules six open opportunities relative to the import date. Two completed events provide six verified hours and a separate four-hour claim awaiting review.
 
 ---
 

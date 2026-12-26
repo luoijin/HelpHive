@@ -1,13 +1,10 @@
 <?php
 declare(strict_types=1);
 
+/** Owner actions for opportunity drafts, publication and cancellation. */
 final class OrgOpportunityController
 {
-    private function getOrgId(array $user): int
-    {
-        return (new OrganizationModel(Database::connection()))->idForUser((int) $user['id']);
-    }
-
+    /** Load the authenticated owner's organization. */
     private function getOrganization(array $user): array
     {
         $org = (new OrganizationModel(Database::connection()))->findByUserId((int) $user['id']);
@@ -23,90 +20,35 @@ final class OrgOpportunityController
      */
     private function validateOpportunityInput(array $input, int $orgId, bool $isApproved): array
     {
-        $title = trim($input['title'] ?? '');
-        $description = trim($input['description'] ?? '');
-        $causeArea = trim($input['cause_area'] ?? 'Community Support');
-        $location = trim($input['location'] ?? '');
-        $startRaw = trim($input['start_at'] ?? '');
-        $endRaw = trim($input['end_at'] ?? '');
-        $deadlineRaw = trim($input['registration_deadline'] ?? '');
-        $capacity = (int) ($input['capacity'] ?? 0);
-        $requirements = trim($input['requirements'] ?? '');
-        $status = trim($input['status'] ?? 'draft');
-
-        if ($title === '') {
-            return ['data' => [], 'error' => 'Opportunity title is required.'];
+        foreach ($input as $value) {
+            if (!is_string($value)) {
+                return ['data' => [], 'error' => 'Please use the opportunity form fields.'];
+            }
         }
-        if (strlen($title) < 3 || strlen($title) > 180) {
-            return ['data' => [], 'error' => 'Opportunity title must be between 3 and 180 characters.'];
+        [$data, $errors] = OpportunityValidator::validate($input);
+        if ($errors) {
+            return ['data' => [], 'error' => implode(' ', $errors)];
         }
-        if ($description === '') {
-            return ['data' => [], 'error' => 'Opportunity description is required.'];
+        $data['organization_id'] = $orgId;
+        if (!$isApproved) {
+            $data['status'] = 'draft';
         }
-        if ($location === '') {
-            return ['data' => [], 'error' => 'Location / venue is required.'];
-        }
-        if ($causeArea === '') {
-            return ['data' => [], 'error' => 'Cause area is required.'];
-        }
-
-        $startTs = strtotime($startRaw);
-        $endTs = strtotime($endRaw);
-        $deadlineTs = strtotime($deadlineRaw);
-
-        if (!$startTs || !$endTs || !$deadlineTs) {
-            return ['data' => [], 'error' => 'Please provide valid dates and times for event schedule and deadline.'];
-        }
-
-        if ($endTs <= $startTs) {
-            return ['data' => [], 'error' => 'Event end date and time must be after the start date and time.'];
-        }
-
-        if ($deadlineTs > $startTs) {
-            return ['data' => [], 'error' => 'Registration deadline must be before or equal to the event start date and time.'];
-        }
-
-        if ($capacity < 1) {
-            return ['data' => [], 'error' => 'Volunteer capacity must be at least 1.'];
-        }
-
-        if (!in_array($status, ['draft', 'published'], true)) {
-            $status = 'draft';
-        }
-
-        if (!$isApproved && $status === 'published') {
-            $status = 'draft';
-        }
-
-        return [
-            'data' => [
-                'organization_id' => $orgId,
-                'title' => $title,
-                'description' => $description,
-                'cause_area' => $causeArea,
-                'location' => $location,
-                'start_at' => date('Y-m-d H:i:s', $startTs),
-                'end_at' => date('Y-m-d H:i:s', $endTs),
-                'registration_deadline' => date('Y-m-d H:i:s', $deadlineTs),
-                'capacity' => $capacity,
-                'requirements' => $requirements !== '' ? $requirements : null,
-                'status' => $status,
-            ],
-            'error' => null,
-        ];
+        return ['data' => $data, 'error' => null];
     }
 
     /** GET /org/opportunities */
     public function index(): void
     {
         $user = Auth::requireRole(Auth::ORGANIZATION);
-        $orgId = $this->getOrgId($user);
+        $org = $this->getOrganization($user);
+        $orgId = (int) $org['id'];
         $oppModel = new OpportunityModel(Database::connection());
         $opportunities = $oppModel->forOrganization($orgId);
 
         view('org/opportunities', [
             'title' => 'Manage Opportunities — HelpHive',
             'opportunities' => $opportunities,
+            'canPublish' => (bool) $org['is_approved'],
         ]);
     }
 
@@ -141,7 +83,7 @@ final class OrgOpportunityController
             $oppModel->create($data);
 
             if (!$isApproved && $requestedStatus === 'published') {
-                Flash::info('Your organization is pending administrator approval. Opportunity saved as a draft.');
+                Flash::error('Administrator approval is required to publish. Saved as draft.');
             } else {
                 Flash::success('Opportunity created successfully!');
             }
@@ -158,7 +100,7 @@ final class OrgOpportunityController
     public function edit(int $id): void
     {
         $user = Auth::requireRole(Auth::ORGANIZATION);
-        $orgId = $this->getOrgId($user);
+        $orgId = (int) $this->getOrganization($user)['id'];
         $oppModel = new OpportunityModel(Database::connection());
         $opp = $oppModel->find($id);
 
@@ -205,19 +147,19 @@ final class OrgOpportunityController
         $regModel = new RegistrationModel(Database::connection());
         $registeredCount = $regModel->countRegisteredForOpportunity($id);
 
-        $requestedCapacity = (int) ($_POST['capacity'] ?? 0);
+        $requestedCapacity = filter_var($_POST['capacity'] ?? null, FILTER_VALIDATE_INT);
         if ($requestedCapacity < $registeredCount) {
             Flash::error("Volunteer capacity cannot be reduced below the number of currently registered volunteers ({$registeredCount}).");
             redirect('/org/opportunities/' . $id . '/edit');
         }
 
-        $requestedStatus = trim($_POST['status'] ?? 'draft');
+        $requestedStatus = $_POST['status'] ?? 'draft';
         if (!in_array($requestedStatus, ['draft', 'published'], true)) {
             Flash::error('Invalid status transition. Opportunities can only be saved as draft or published via the form. Use the Cancel action to cancel an event.');
             redirect('/org/opportunities/' . $id . '/edit');
         }
 
-        if ($existingOpp['status'] === 'published' && $requestedStatus === 'draft' && $registeredCount > 0) {
+        if ($existingOpp['status'] === 'published' && (!$isApproved || $requestedStatus === 'draft') && $registeredCount > 0) {
             Flash::error('Cannot revert opportunity to draft status while volunteers are registered.');
             redirect('/org/opportunities/' . $id . '/edit');
         }
@@ -231,10 +173,13 @@ final class OrgOpportunityController
         $data = $validation['data'];
 
         try {
-            $oppModel->update($id, $orgId, $data);
+            if (!$oppModel->update($id, $orgId, $data)) {
+                Flash::error('The opportunity or your publishing access changed. Review the current status.');
+                redirect('/org/opportunities');
+            }
 
             if (!$isApproved && $requestedStatus === 'published') {
-                Flash::info('Your organization is pending administrator approval. Opportunity saved as a draft.');
+                Flash::error('Administrator approval is required to publish. Saved as draft.');
             } else {
                 Flash::success('Opportunity updated successfully.');
             }
@@ -261,7 +206,11 @@ final class OrgOpportunityController
         }
 
         $oppModel = new OpportunityModel(Database::connection());
-        $oppModel->setStatus($id, $orgId, 'published');
+        $owned = $oppModel->find($id);
+        if (!$owned || (int) $owned['organization_id'] !== $orgId || !$oppModel->publish($id, $orgId)) {
+            Flash::error('Only your own draft with an open registration deadline can be published.');
+            redirect('/org/opportunities');
+        }
 
         Flash::success('Opportunity published! It is now visible to volunteers.');
         redirect('/org/opportunities');
@@ -271,16 +220,25 @@ final class OrgOpportunityController
     public function cancel(int $id): void
     {
         $user = Auth::requireRole(Auth::ORGANIZATION);
-        $orgId = $this->getOrgId($user);
+        $orgId = (int) $this->getOrganization($user)['id'];
 
         $oppModel = new OpportunityModel(Database::connection());
+        $owned = $oppModel->find($id);
+        if (!$owned || (int) $owned['organization_id'] !== $orgId || $owned['status'] !== 'published') {
+            Flash::error('Only your own published opportunity can be cancelled.');
+            redirect('/org/opportunities');
+        }
         $volunteers = $oppModel->cancelOpportunity($id, $orgId);
 
+        if ($volunteers === null) {
+            Flash::error('The opportunity has already changed.');
+            redirect('/org/opportunities');
+        }
         if (!empty($volunteers)) {
-            $notifModel = new NotificationModel(Database::connection());
+
             $title = $volunteers[0]['title'] ?? 'Volunteer Activity';
             foreach ($volunteers as $v) {
-                $notifModel->notify(
+                Notify::send(
                     (int) $v['volunteer_id'],
                     'opportunity',
                     "The opportunity '{$title}' has been cancelled by the organizer.",
@@ -297,10 +255,14 @@ final class OrgOpportunityController
     public function delete(int $id): void
     {
         $user = Auth::requireRole(Auth::ORGANIZATION);
-        $orgId = $this->getOrgId($user);
+        $orgId = (int) $this->getOrganization($user)['id'];
 
         $oppModel = new OpportunityModel(Database::connection());
-        $oppModel->deleteDraft($id, $orgId);
+        $draft = $oppModel->find($id);
+        if (!$draft || (int) $draft['organization_id'] !== $orgId || !$oppModel->deleteDraft($id, $orgId)) {
+            Flash::error('Only your own drafts can be deleted.');
+            redirect('/org/opportunities');
+        }
 
         Flash::success('Draft opportunity deleted.');
         redirect('/org/opportunities');

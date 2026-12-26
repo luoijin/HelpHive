@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS helphive CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE helphive;
+CREATE DATABASE IF NOT EXISTS helphive_mvc CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE helphive_mvc;
 
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -21,6 +21,7 @@ CREATE TABLE organizations (
   contact_email VARCHAR(190) NULL,
   location VARCHAR(160) NULL,
   is_approved TINYINT(1) NOT NULL DEFAULT 0,
+  rejected_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_org_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -101,4 +102,12 @@ CREATE TABLE saved_opportunities (
   PRIMARY KEY (user_id, opportunity_id),
   CONSTRAINT fk_so_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_so_opp FOREIGN KEY (opportunity_id) REFERENCES opportunities(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE login_attempts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  ip VARCHAR(45) NOT NULL,
+  attempted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_login_attempts_lookup (email, ip, attempted_at)
 ) ENGINE=InnoDB;

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Opportunity enrollment, capacity and volunteer registration history. */
 final class RegistrationModel
 {
     public function __construct(private PDO $db) {}
@@ -15,9 +16,14 @@ final class RegistrationModel
         $this->db->beginTransaction();
         try {
             $st = $this->db->prepare(
-                'SELECT capacity, registration_deadline, status FROM opportunities WHERE id = :id FOR UPDATE'
+                'SELECT o.capacity, o.registration_deadline, o.status FROM opportunities o
+                 JOIN organizations org ON org.id = o.organization_id
+                 JOIN users owner ON owner.id = org.user_id
+                 JOIN users applicant ON applicant.id = :applicant
+                 WHERE o.id = :id AND org.is_approved = 1 AND owner.is_active = 1
+                   AND applicant.role IN (\'volunteer\',\'organization\') AND applicant.is_active = 1 AND applicant.id <> org.user_id FOR UPDATE'
             );
-            $st->execute(['id' => $opportunityId]);
+            $st->execute(['id' => $opportunityId, 'applicant' => $volunteerId]);
             $opp = $st->fetch();
 
             if (!$opp || $opp['status'] !== 'published') { $this->db->rollBack(); return 'closed'; }

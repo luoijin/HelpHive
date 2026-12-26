@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** User bookmarks and public listing visibility. */
 final class SavedOpportunityModel
 {
     public function __construct(private PDO $db) {}
@@ -63,7 +64,7 @@ final class SavedOpportunityModel
                 FROM saved_opportunities so
                 JOIN opportunities o ON o.id = so.opportunity_id
                 JOIN organizations org ON org.id = o.organization_id
-                WHERE so.user_id = :u AND o.status = \'published\'
+                WHERE so.user_id = :u AND o.status = \'published\' AND org.is_approved = 1 AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = org.user_id AND owner.is_active = 1)
                 ORDER BY so.created_at DESC';
         $st = $this->db->prepare($sql);
         $st->execute(['u' => $userId]);

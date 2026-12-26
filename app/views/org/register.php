@@ -2,19 +2,24 @@
 declare(strict_types=1);
 
 $user = Auth::user() ?? ($user ?? []);
+$editing = isset($organization);
 ?>
 <!-- REGISTER ORGANIZATION VIEW (User-Side Form with Abstract Background) -->
 <section id="view-register-org" class="page-view active org-register-page-section" style="background-image: url('<?= asset('assets/images/abstract-bg.png') ?>');">
   <div class="org-register-container">
     <div class="org-register-card">
       <div class="org-form-header">
-        <h1 class="org-form-main-title">REGISTER YOUR ORGANIZATION</h1>
+        <h1 class="org-form-main-title"><?= $editing ? 'ORGANIZATION PROFILE' : 'REGISTER YOUR ORGANIZATION' ?></h1>
+        <?php if ($editing): ?>
+          <p class="org-form-main-subtitle">Keep your contact and application details up to date.</p>
+        <?php else: ?>
         <p class="org-form-main-subtitle">Bring your organization to HelpHive and connect with volunteers who care about your cause.</p>
+        <?php endif; ?>
       </div>
 
-      <form action="/org/register" method="POST" id="org-registration-form" enctype="multipart/form-data">
+      <form action="<?= $editing ? '/org/profile' : '/org/register' ?>" method="POST" id="org-registration-form" enctype="multipart/form-data">
         <?= Csrf::field() ?>
-        <input type="hidden" name="role" value="organization">
+        <?php if (!$editing): ?><input type="hidden" name="role" value="organization"><?php endif; ?>
 
         <!-- Section 1: Organization Information -->
         <div class="form-section-block">
@@ -23,32 +28,13 @@ $user = Auth::user() ?? ($user ?? []);
             <p class="form-section-desc">Tell us about your organization and the work you do.</p>
           </div>
 
-          <!-- Organization Logo -->
-          <div class="form-group">
-            <label class="form-field-label">Organization Logo</label>
-            <div class="upload-dropzone" id="logo-dropzone" onclick="document.getElementById('org-logo-input').click()">
-              <input type="file" id="org-logo-input" name="logo" accept="image/png,image/jpeg" style="display: none;" onchange="handleLogoUpload(this)">
-              <div class="upload-dropzone-inner" id="logo-dropzone-content">
-                <div class="upload-icon-circle">
-                  <i data-lucide="image"></i>
-                </div>
-                <p class="upload-title">Upload an Opportunity Image</p>
-                <p class="upload-subtitle">Choose an image from your device</p>
-                <span class="upload-hint">JPG, PNG &middot; Recommended: landscape image</span>
-              </div>
-              <div id="logo-preview-wrapper" style="display: none; flex-direction: column; align-items: center; gap: 12px;">
-                <img id="logo-preview-img" src="" alt="Organization Logo Preview" style="max-height: 100px; max-width: 220px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--slate-border); padding: 4px; background: #ffffff;">
-                <button type="button" class="btn btn-ghost" style="padding: 6px 14px; font-size: 13px; border-radius: var(--radius-full);" onclick="event.stopPropagation(); resetLogoUpload();">Remove image</button>
-              </div>
-            </div>
-          </div>
-
           <!-- Organization Name * -->
           <div class="form-group">
             <label for="org-name" class="form-field-label">Organization Name <span class="text-danger">*</span></label>
-            <input type="text" id="org-name" name="organization_name" required placeholder="e.g. Green Future Initiative" class="form-control-unified">
+            <input type="text" id="org-name" name="organization_name" required maxlength="160" value="<?= e($organization['name'] ?? '') ?>" placeholder="e.g. Green Future Initiative" class="form-control-unified">
           </div>
 
+          <?php if (!$editing): ?>
           <!-- Organization Type * -->
           <div class="form-group">
             <label for="org-type" class="form-field-label">Organization Type <span class="text-danger">*</span></label>
@@ -62,12 +48,14 @@ $user = Auth::user() ?? ($user ?? []);
             </select>
           </div>
 
+          <?php endif; ?>
           <!-- About Your Organization * -->
           <div class="form-group">
             <label for="org-about" class="form-field-label">About Your Organization <span class="text-danger">*</span></label>
-            <textarea id="org-about" name="description" rows="4" required placeholder="Describe your mission and how your organization helps the community." class="form-control-unified"></textarea>
+            <textarea id="org-about" name="description" rows="4" required placeholder="Describe your mission and how your organization helps the community." class="form-control-unified"><?= e($organization['description'] ?? '') ?></textarea>
           </div>
 
+          <?php if (!$editing): ?>
           <!-- Cause Area * -->
           <div class="form-group">
             <label for="org-cause" class="form-field-label">Cause Area <span class="text-danger">*</span></label>
@@ -79,6 +67,7 @@ $user = Auth::user() ?? ($user ?? []);
               <option value="Animal Welfare">Animal Welfare</option>
             </select>
           </div>
+          <?php endif; ?>
         </div>
 
         <!-- Section 2: Location and Contact -->
@@ -91,21 +80,24 @@ $user = Auth::user() ?? ($user ?? []);
           <!-- City / Province * -->
           <div class="form-group">
             <label for="org-location" class="form-field-label">City / Province <span class="text-danger">*</span></label>
-            <input type="text" id="org-location" name="location" required placeholder="e.g. Cebu City, Cebu" class="form-control-unified">
+            <input type="text" id="org-location" name="location" maxlength="160" value="<?= e($organization['location'] ?? '') ?>" required placeholder="e.g. Cebu City, Cebu" class="form-control-unified">
           </div>
 
+          <?php if (!$editing): ?>
           <!-- Street Address -->
           <div class="form-group">
             <label for="org-street" class="form-field-label">Street Address</label>
             <input type="text" id="org-street" name="street_address" placeholder="Street, building, or office address (optional)" class="form-control-unified">
           </div>
+          <?php endif; ?>
 
           <!-- Organization Email * -->
           <div class="form-group">
             <label for="org-email" class="form-field-label">Organization Email <span class="text-danger">*</span></label>
-            <input type="email" id="org-email" name="email" required value="<?= e($user['email'] ?? '') ?>" placeholder="contact@organization.org" class="form-control-unified">
+            <input type="email" id="org-email" name="email" required maxlength="190" value="<?= e($organization['contact_email'] ?? $user['email'] ?? '') ?>" placeholder="contact@organization.org" class="form-control-unified">
           </div>
 
+          <?php if (!$editing): ?>
           <!-- Contact Number -->
           <div class="form-group">
             <label for="org-phone" class="form-field-label">Contact Number</label>
@@ -117,8 +109,10 @@ $user = Auth::user() ?? ($user ?? []);
             <label for="org-website" class="form-field-label">Website or Social Media Page</label>
             <input type="url" id="org-website" name="website" placeholder="https:// ... (optional)" class="form-control-unified">
           </div>
+          <?php endif; ?>
         </div>
 
+        <?php if (!$editing): ?>
         <!-- Section 3: Organization Representative -->
         <div class="form-section-block">
           <div class="form-section-header">
@@ -138,43 +132,18 @@ $user = Auth::user() ?? ($user ?? []);
             <input type="text" id="org-rep-role" name="position" required placeholder="e.g. Volunteer Coordinator" class="form-control-unified">
           </div>
         </div>
+        <?php endif; ?>
 
         <!-- Submit & Terms Agreement -->
         <div class="form-submit-block">
-          <button type="submit" class="btn btn-primary btn-full org-submit-btn">Submit Organization Registration</button>
+          <button type="submit" class="btn btn-primary btn-full org-submit-btn"><?= !$editing ? 'Submit Organization Registration' : ($organization['rejected_at'] ? 'Resubmit for review' : 'Save profile') ?></button>
+          <?php if (!$editing): ?>
           <p class="form-terms-text">
             By submitting, you agree to HelpHive's Terms of Use and acknowledge its Privacy Policy.
           </p>
+          <?php endif; ?>
         </div>
       </form>
     </div>
   </div>
 </section>
-
-<script>
-function handleLogoUpload(input) {
-  if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const previewImg = document.getElementById('logo-preview-img');
-      const previewWrapper = document.getElementById('logo-preview-wrapper');
-      const dropzoneContent = document.getElementById('logo-dropzone-content');
-      if (previewImg && previewWrapper && dropzoneContent) {
-        previewImg.src = e.target.result;
-        previewWrapper.style.display = 'flex';
-        dropzoneContent.style.display = 'none';
-      }
-    };
-    reader.readAsDataURL(input.files[0]);
-  }
-}
-
-function resetLogoUpload() {
-  const input = document.getElementById('org-logo-input');
-  const previewWrapper = document.getElementById('logo-preview-wrapper');
-  const dropzoneContent = document.getElementById('logo-dropzone-content');
-  if (input) input.value = '';
-  if (previewWrapper) previewWrapper.style.display = 'none';
-  if (dropzoneContent) dropzoneContent.style.display = 'block';
-}
-</script>

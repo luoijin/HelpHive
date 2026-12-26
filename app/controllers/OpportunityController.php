@@ -6,12 +6,16 @@ final class OpportunityController
     /** GET /opportunities — Search & Browse */
     public function index(): void
     {
+        if ((Auth::user()['role'] ?? '') === Auth::ADMIN) {
+            redirect('/admin/dashboard');
+        }
         $keyword = $_GET['keyword'] ?? null;
         $cause = $_GET['cause'] ?? null;
         $location = $_GET['location'] ?? null;
         $distance = $_GET['distance'] ?? null;
         $dateFrom = $_GET['date_from'] ?? null;
         $dateTo = $_GET['date_to'] ?? null;
+        $includeClosed = ($_GET['include_closed'] ?? '') === '1';
 
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 6;
@@ -21,11 +25,11 @@ final class OpportunityController
 
         try {
             $model = new OpportunityModel(Database::connection());
-            $total = $model->countPublished($keyword, $cause, $location, $dateFrom, $dateTo);
+            $total = $model->countPublished($keyword, $cause, $location, $dateFrom, $dateTo, $includeClosed);
             $totalPages = max(1, (int) ceil($total / $perPage));
             $page = min($page, $totalPages);
             $offset = ($page - 1) * $perPage;
-            $opportunities = $model->allPublished($keyword, $cause, $location, $dateFrom, $dateTo, $perPage, $offset);
+            $opportunities = $model->allPublished($keyword, $cause, $location, $dateFrom, $dateTo, $perPage, $offset, $includeClosed);
         } catch (\PDOException $e) {
             error_log('Database connection error in OpportunityController@index: ' . $e->getMessage());
         }

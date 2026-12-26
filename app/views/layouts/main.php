@@ -9,6 +9,7 @@ $userMode = Auth::user() ? 'user' : 'guest';
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
   <title><?= e($pageTitle) ?></title>
   <!-- Google Fonts: Montserrat & Outfit -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

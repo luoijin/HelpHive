@@ -107,6 +107,7 @@ return [
     // ---------------------------------------------------------------
     // Notifications
     // ---------------------------------------------------------------
+    ['GET',  '/admin/notifications',            'NotificationController@adminInbox'], // A
     ['GET',  '/notifications',                  'NotificationController@index'],     // AUTH
     ['POST', '/notifications/{id}/read',        'NotificationController@read'],      // AUTH (owner)
     ['POST', '/notifications/read-all',         'NotificationController@readAll'],   // AUTH

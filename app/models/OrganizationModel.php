@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Organization profiles and review transitions. */
 final class OrganizationModel
 {
     public function __construct(private PDO $db) {}
@@ -49,43 +50,90 @@ final class OrganizationModel
         return (int) $this->db->lastInsertId();
     }
 
-    public function update(int $id, string $name, ?string $description, ?string $contactEmail, ?string $location): bool
+    /** Save an owner's profile, returning a revised rejected application to the queue. */
+    public function update(int $id, int $ownerId, string $name, string $description, string $contactEmail, string $location): bool
     {
         $st = $this->db->prepare(
-            'UPDATE organizations SET name = :name, description = :desc, contact_email = :email, location = :loc WHERE id = :id'
+            'UPDATE organizations SET name = :name, description = :description, contact_email = :email,
+                location = :location, rejected_at = NULL
+             WHERE id = :id AND user_id = :owner AND (rejected_at IS NULL OR
+                name <> :newName OR NOT (description <=> :newDescription) OR
+                NOT (contact_email <=> :newEmail) OR NOT (location <=> :newLocation))'
         );
         $st->execute([
-            'name' => $name,
-            'desc' => $description,
-            'email' => $contactEmail,
-            'loc' => $location,
-            'id' => $id,
+            'id' => $id, 'owner' => $ownerId, 'name' => $name, 'description' => $description,
+            'email' => $contactEmail, 'location' => $location, 'newName' => $name,
+            'newDescription' => $description, 'newEmail' => $contactEmail, 'newLocation' => $location,
         ]);
-        return $st->rowCount() >= 0;
+        return $st->rowCount() === 1;
     }
 
+    /** Review queue with the account details needed to validate an application. */
     public function all(): array
     {
-        $st = $this->db->query('SELECT * FROM organizations ORDER BY id DESC');
+        $st = $this->db->prepare(
+            "SELECT o.*, u.full_name, u.email, u.role, u.is_active,
+                    CASE WHEN o.is_approved THEN 'approved'
+                         WHEN o.rejected_at IS NOT NULL THEN 'rejected' ELSE 'pending' END AS review_status
+             FROM organizations o JOIN users u ON u.id = o.user_id
+             ORDER BY o.is_approved, o.rejected_at IS NOT NULL, o.created_at, o.id"
+        );
+        $st->execute();
         return $st->fetchAll();
     }
 
-    public function approve(int $id): bool
+    /** Identify the submitted details displayed in the review form. */
+    public static function snapshot(array $org): string
     {
-        $st = $this->db->prepare('UPDATE organizations SET is_approved = 1 WHERE id = :id');
-        $st->execute(['id' => $id]);
-        return $st->rowCount() === 1;
+        return hash('sha256', serialize([
+            $org['name'], $org['description'], $org['location'], $org['contact_email'], $org['rejected_at'],
+        ]));
     }
 
-    public function reject(int $id): bool
+    /** Lock the application and owner so concurrent decisions cannot overwrite each other. */
+    public function review(int $id, string $expected, string $snapshot, bool $approve): array
     {
-        $st = $this->db->prepare('UPDATE organizations SET is_approved = 0 WHERE id = :id');
-        $st->execute(['id' => $id]);
-        return $st->rowCount() === 1;
+        $this->db->beginTransaction();
+        try {
+            $st = $this->db->prepare(
+                'SELECT o.*, u.role, u.is_active FROM organizations o JOIN users u ON u.id = o.user_id
+                 WHERE o.id = :id FOR UPDATE'
+            );
+            $st->execute(['id' => $id]);
+            $org = $st->fetch();
+            if (!$org) {
+                throw new DomainException('Organization not found.');
+            }
+            $status = $org['is_approved'] ? 'approved' : ($org['rejected_at'] ? 'rejected' : 'pending');
+            if (!hash_equals(self::snapshot($org), $snapshot) || $expected !== $status || ($approve ? $status === 'approved' : $status === 'rejected')) {
+                throw new DomainException('This application has changed. Review its current status before deciding again.');
+            }
+            if ($org['role'] !== Auth::ORGANIZATION) {
+                throw new DomainException('The owner must have an organization account.');
+            }
+            if ($approve && !$org['is_active']) {
+                throw new DomainException('Activate the owner account before approval.');
+            }
+            if ($approve && (trim($org['name']) === '' || trim((string) $org['description']) === ''
+                || trim((string) $org['location']) === '' || !filter_var($org['contact_email'], FILTER_VALIDATE_EMAIL))) {
+                throw new DomainException('The application needs a name, description, location and valid contact email.');
+            }
+            $sql = $approve
+                ? 'UPDATE organizations SET is_approved = 1, rejected_at = NULL WHERE id = :id AND user_id = :owner AND is_approved = 0'
+                : 'UPDATE organizations SET is_approved = 0, rejected_at = NOW() WHERE id = :id AND user_id = :owner AND rejected_at IS NULL';
+            $update = $this->db->prepare($sql);
+            $update->execute(['id' => $id, 'owner' => $org['user_id']]);
+            if ($update->rowCount() !== 1) {
+                throw new DomainException('Unable to apply this decision. Refresh the queue.');
+            }
+            $this->db->commit();
+            return $org;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 
-    public function pendingCount(): int
-    {
-        return (int) $this->db->query('SELECT COUNT(*) FROM organizations WHERE is_approved = 0')->fetchColumn();
-    }
 }

@@ -38,8 +38,9 @@ final class Auth
 
             $_SESSION['user']['name'] = $user['full_name'];
             $_SESSION['user']['role'] = $user['role'];
-        } catch (Throwable) {
-            // If database is not ready or during CLI bootstrapping, keep existing session
+        } catch (Throwable $error) {
+            unset($_SESSION['user']);
+            throw $error;
         }
     }
 
@@ -77,7 +78,6 @@ final class Auth
     /** Require any authenticated user; redirect guests to home with login modal opened. */
     public static function requireLogin(): array
     {
-        self::checkSessionUser();
         $user = self::user();
         if ($user === null) {
             Flash::error('Please log in to continue.');

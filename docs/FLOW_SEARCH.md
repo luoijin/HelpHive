@@ -34,6 +34,8 @@ flowchart TD
 
 ## 3. Server-side query (`OpportunityModel::allPublished`)
 
+The server accepts validated `date_from` and `date_to` (`YYYY-MM-DD`) and excludes opportunities whose registration deadline has passed. Passing `include_closed=1` explicitly includes closed published opportunities. Type, good-for, duration, skills, and distance remain client-side presentation filters because they are not database columns.
+
 ```mermaid
 flowchart TD
     S["SELECT o.*, org.name AS org_name<br/>FROM opportunities o JOIN organizations org"] --> W["WHERE o.status = 'published'"]

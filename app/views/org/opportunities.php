@@ -55,13 +55,25 @@ $opps = $opportunities ?? [];
                       <a href="/org/opportunities/<?= (int) $opp['id'] ?>/attendance" class="btn btn-cause" style="padding: 6px 12px; font-size: 13px; text-decoration: none;">
                         Attendance
                       </a>
+                      <?php if (in_array($opp['status'], ['draft', 'published'], true)): ?>
                       <a href="/org/opportunities/<?= (int) $opp['id'] ?>/edit" class="btn btn-ghost" style="padding: 6px 12px; font-size: 13px; text-decoration: none;">
                         Edit
                       </a>
-                      <?php if ($opp['status'] === 'draft'): ?>
+                      <?php endif; ?>
+                      <?php if ($opp['status'] === 'draft' && $canPublish): ?>
                         <form action="/org/opportunities/<?= (int) $opp['id'] ?>/publish" method="POST" style="margin: 0;">
                           <?= Csrf::field() ?>
                           <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 13px;">Publish</button>
+                        </form>
+                      <?php elseif ($opp['status'] === 'draft'): ?>
+                        <a href="/org/dashboard">Check approval status</a>
+                      <?php endif; ?>
+                      <?php if (in_array($opp['status'], ['draft', 'published'], true)): ?>
+                        <?php $draft = $opp['status'] === 'draft'; ?>
+                        <form action="/org/opportunities/<?= (int) $opp['id'] ?>/<?= $draft ? 'delete' : 'cancel' ?>" method="POST"
+                              onsubmit="return confirm('<?= $draft ? 'Delete this draft permanently?' : 'Cancel this opportunity and notify registered volunteers?' ?>')">
+                          <?= Csrf::field() ?>
+                          <button type="submit" class="btn btn-ghost"><?= $draft ? 'Delete draft' : 'Cancel event' ?></button>
                         </form>
                       <?php endif; ?>
                     </div>

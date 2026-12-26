@@ -11,12 +11,14 @@ flowchart TD
     C --> D["Admin reviews<br/>/admin/organizations"]
     D --> E{"Decision"}
     E -- "Approve" --> F["is_approved = 1"]
-    E -- "Reject" --> G["is_approved = 0"]
+    E -- "Reject" --> G["is_approved = 0, rejected_at set"]
     F --> H["Organization publishes opportunities"]
-    C -. "currently allowed before approval" .-> H
+    G -->|Owner corrects profile| C
 ```
 
-The dotted edge is the current behavior: `OrgOpportunityController` does not check `is_approved`, so an organization can create and publish opportunities before an administrator approves it. The intended rule is that only approved organizations can publish (see `docs/KNOWN_GAPS.md`).
+Pending and rejected organizations can save drafts. Publishing requires approval. Withdrawing approval keeps existing registrations and the owner role. It hides the listings from public search and blocks new registrations until reapproval. A changed rejected application submitted at `/org/profile` returns to pending.
+
+The approval queue shows the organization profile and owner. Approval requires an active organization account and a complete profile. Each decision includes the displayed status and a fingerprint of the profile. The server locks the application and account, checks the submitted details, and sends the owner one notification after a successful change.
 
 ## 2. Organization dashboard and profile
 
@@ -26,7 +28,6 @@ The dotted edge is the current behavior: `OrgOpportunityController` does not che
 | `GET /org/profile` | `OrgProfileController@edit` | Shows the organization form (reuses `org/register` view) |
 | `POST /org/profile` | `OrgProfileController@update` | Updates name, description, contact email, location of the organization owned by the session user |
 
-The dashboard "volunteers" figure is currently derived as opportunity count times 8, not counted from registrations (see gaps).
 
 ## 3. Opportunity lifecycle
 
@@ -85,7 +86,7 @@ flowchart TD
     A(["Admin logs in"]) --> B["/admin/dashboard<br/>users count, pending organizations,<br/>platform verified hours"]
     B --> C["/admin/users"]
     B --> D["/admin/organizations"]
-    C --> C1["POST /admin/users/{id}/toggle<br/>flip is_active"]
+    C --> C1["POST /admin/users/{id}/toggle<br/>set requested active state"]
     D --> D1["POST /admin/organizations/{id}/approve<br/>is_approved = 1"]
     D --> D2["POST /admin/organizations/{id}/reject<br/>is_approved = 0"]
     C1 --> E["Deactivated user cannot log in again"]
@@ -93,11 +94,11 @@ flowchart TD
 
 | Action | Effect | Notes |
 |---|---|---|
-| Toggle user | `users.is_active = NOT is_active` | Blocks future logins; open sessions are immediately terminated via `Auth::checkSessionUser` (G-23). Administrator self-deactivation is strictly blocked (G-24) |
-| Approve organization | `organizations.is_approved = 1` | Sets user role to `organization` and sends in-app notification |
-| Reject organization | `organizations.is_approved = 0` | Reverts user role to `volunteer` (G-24) and sends in-app notification |
+| Toggle user | `users.is_active = :active` | Blocks future logins; open sessions are immediately terminated via `Auth::checkSessionUser` (G-23). Administrator self-deactivation is strictly blocked (G-24) |
+| Approve organization | `organizations.is_approved = 1` | Clears the rejection date and notifies the organization owner |
+| Reject organization | `organizations.is_approved = 0` | Records the rejection date, retains organization access and notifies the owner |
 
-Seeded accounts (`database/seed.sql`): one administrator, three organization accounts (Blue Shores Initiative, Green Shift Media, Paws & Care Foundation), and two volunteers. All seeded users share one password hash; use the seed file or generate a new hash with `password_hash()` for local testing.
+See the README for local demo accounts. A fresh seed includes an application awaiting review.
 
 ## 6. Who sees what
 

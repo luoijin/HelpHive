@@ -12,6 +12,18 @@ $orgName = $organization['name'] ?? $user['name'] ?? 'Organization';
       <p class="section-subtitle">Manage your published opportunities, volunteer attendance, and certified hours.</p>
     </div>
 
+    <?php if (isset($organization)): ?>
+      <a href="/org/profile">Organization profile</a>
+      <p role="status" class="section-subtitle">
+        <?php if ($organization['is_approved']): ?>
+          Approved. You can publish opportunities.
+        <?php elseif ($organization['rejected_at']): ?>
+          Application rejected. <a href="/org/profile">Edit and resubmit your application</a> for another review.
+        <?php else: ?>
+          Awaiting administrator approval. You can save opportunities as drafts.
+        <?php endif; ?>
+      </p>
+    <?php endif; ?>
     <!-- Stats Grid -->
     <div class="hive-cards-grid" style="margin-bottom: 40px;">
       <div class="hive-feature-card highlighted">

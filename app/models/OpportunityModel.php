@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Opportunity search and owner-scoped management. */
 final class OpportunityModel
 {
     public function __construct(private PDO $db) {}
@@ -17,13 +18,15 @@ final class OpportunityModel
         ?string $dateFrom = null,
         ?string $dateTo = null,
         int $limit = 0,
-        int $offset = 0
+        int $offset = 0,
+        bool $includeClosed = false
     ): array {
         $sql = 'SELECT o.*, org.name AS org_name
                 FROM opportunities o
                 JOIN organizations org ON org.id = o.organization_id
-                WHERE o.status = \'published\'';
+                WHERE o.status = \'published\' AND org.is_approved = 1 AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = org.user_id AND owner.is_active = 1)';
         $params = [];
+        if (!$includeClosed) { $sql .= ' AND o.registration_deadline >= NOW()'; }
 
         if (!empty($keyword)) {
             $escaped = $this->escapeLike(trim($keyword));
@@ -63,13 +66,15 @@ final class OpportunityModel
         ?string $cause = null,
         ?string $location = null,
         ?string $dateFrom = null,
-        ?string $dateTo = null
+        ?string $dateTo = null,
+        bool $includeClosed = false
     ): int {
         $sql = 'SELECT COUNT(*)
                 FROM opportunities o
                 JOIN organizations org ON org.id = o.organization_id
-                WHERE o.status = \'published\'';
+                WHERE o.status = \'published\' AND org.is_approved = 1 AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = org.user_id AND owner.is_active = 1)';
         $params = [];
+        if (!$includeClosed) { $sql .= ' AND o.registration_deadline >= NOW()'; }
 
         if (!empty($keyword)) {
             $escaped = $this->escapeLike(trim($keyword));
@@ -105,7 +110,7 @@ final class OpportunityModel
             'SELECT o.*, org.name AS org_name, org.contact_email AS org_email
              FROM opportunities o
              JOIN organizations org ON org.id = o.organization_id
-             WHERE o.id = :id AND o.status = \'published\' LIMIT 1'
+             WHERE o.id = :id AND o.status = \'published\' AND org.is_approved = 1 AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = org.user_id AND owner.is_active = 1) LIMIT 1'
         );
         $st->execute(['id' => $id]);
         $row = $st->fetch();
@@ -136,10 +141,12 @@ final class OpportunityModel
     {
         $st = $this->db->prepare(
             'INSERT INTO opportunities (organization_id, title, description, cause_area, location, start_at, end_at, registration_deadline, capacity, requirements, status)
-             VALUES (:oid, :title, :desc, :cause, :loc, :start, :end, :deadline, :cap, :req, :status)'
+             SELECT org.id, :title, :desc, :cause, :loc, :start, :end, :deadline, :cap, :req, :status
+             FROM organizations org WHERE org.id = :oid AND (:requested <> \'published\' OR org.is_approved = 1)'
         );
         $st->execute([
             'oid' => $data['organization_id'],
+            'requested' => $data['status'] ?? 'draft',
             'title' => $data['title'],
             'desc' => $data['description'],
             'cause' => $data['cause_area'],
@@ -151,6 +158,9 @@ final class OpportunityModel
             'req' => $data['requirements'] ?? null,
             'status' => $data['status'] ?? 'draft',
         ]);
+        if ($st->rowCount() !== 1) {
+            throw new PDOException('Organization approval changed during creation.');
+        }
         return (int) $this->db->lastInsertId();
     }
 
@@ -160,9 +170,12 @@ final class OpportunityModel
             'UPDATE opportunities SET title = :title, description = :desc, cause_area = :cause, location = :loc,
                     start_at = :start, end_at = :end, registration_deadline = :deadline, capacity = :cap,
                     requirements = :req, status = :status
-             WHERE id = :id AND organization_id = :oid'
+             WHERE id = :id AND organization_id = :oid AND status IN (\'draft\',\'published\')
+               AND (:requested <> \'published\' OR EXISTS (SELECT 1 FROM organizations org
+                    WHERE org.id = opportunities.organization_id AND org.is_approved = 1))'
         );
         $st->execute([
+            'requested' => $data['status'] ?? 'draft',
             'title' => $data['title'],
             'desc' => $data['description'],
             'cause' => $data['cause_area'],
@@ -176,25 +189,41 @@ final class OpportunityModel
             'id' => $id,
             'oid' => $orgId,
         ]);
-        return $st->rowCount() >= 0;
+        if ($st->rowCount() === 1) {
+            return true;
+        }
+        // MySQL also reports zero for an unchanged edit.
+        $check = $this->db->prepare(
+            "SELECT 1 FROM opportunities o JOIN organizations org ON org.id = o.organization_id
+             WHERE o.id = :id AND o.organization_id = :oid AND o.status = :status
+               AND (o.status = 'draft' OR (o.status = 'published' AND org.is_approved = 1))"
+        );
+        $check->execute(['id' => $id, 'oid' => $orgId, 'status' => $data['status']]);
+        return (bool) $check->fetchColumn();
     }
 
-    public function setStatus(int $id, int $orgId, string $status): bool
+    /** Publish only an owned draft with a current deadline and an approved owner. */
+    public function publish(int $id, int $orgId): bool
     {
-        $st = $this->db->prepare('UPDATE opportunities SET status = :status WHERE id = :id AND organization_id = :oid');
-        $st->execute(['status' => $status, 'id' => $id, 'oid' => $orgId]);
+        $st = $this->db->prepare(
+            "UPDATE opportunities o JOIN organizations org ON org.id = o.organization_id
+             SET o.status = 'published'
+             WHERE o.id = :id AND o.organization_id = :oid AND o.status = 'draft'
+               AND org.is_approved = 1 AND o.registration_deadline >= NOW()"
+        );
+        $st->execute(['id' => $id, 'oid' => $orgId]);
         return $st->rowCount() === 1;
     }
 
-    public function cancelOpportunity(int $id, int $orgId): array
+    public function cancelOpportunity(int $id, int $orgId): ?array
     {
         $this->db->beginTransaction();
         try {
-            $st = $this->db->prepare('UPDATE opportunities SET status = \'cancelled\' WHERE id = :id AND organization_id = :oid');
+            $st = $this->db->prepare('UPDATE opportunities SET status = \'cancelled\' WHERE id = :id AND organization_id = :oid AND status = \'published\'');
             $st->execute(['id' => $id, 'oid' => $orgId]);
             if ($st->rowCount() === 0) {
                 $this->db->rollBack();
-                return [];
+                return null;
             }
 
             $volQuery = $this->db->prepare(

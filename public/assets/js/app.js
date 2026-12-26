@@ -494,10 +494,9 @@ function normalizeOpportunity(raw) {
 }
 
 function getAllOpportunities() {
-  if (window.SERVER_OPPORTUNITIES && Array.isArray(window.SERVER_OPPORTUNITIES)) {
-    return window.SERVER_OPPORTUNITIES.map(normalizeOpportunity);
-  }
-  return [];
+  return Array.isArray(window.SERVER_OPPORTUNITIES)
+    ? window.SERVER_OPPORTUNITIES.map(normalizeOpportunity)
+    : [];
 }
 
 function getOpportunityById(oppId) {

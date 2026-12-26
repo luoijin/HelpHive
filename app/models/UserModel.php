@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Account persistence and administrative access controls. */
 final class UserModel
 {
     public function __construct(private PDO $db) {}
@@ -37,19 +38,59 @@ final class UserModel
         return (int) $this->db->lastInsertId();
     }
 
-    public function all(): array
+    /** Search the admin directory by literal name or email and optional role. */
+    public function all(string $search = '', string $role = ''): array
     {
-        $st = $this->db->query('SELECT id, full_name, email, role, is_active, created_at FROM users ORDER BY id DESC');
+        $sql = 'SELECT id, full_name, email, role, is_active, created_at FROM users WHERE 1=1';
+        $params = [];
+        if ($search !== '') {
+            $sql .= ' AND (LOCATE(:name, full_name) > 0 OR LOCATE(:email, email) > 0)';
+            $params = ['name' => $search, 'email' => $search];
+        }
+        if ($role !== '') {
+            $sql .= ' AND role = :role';
+            $params['role'] = $role;
+        }
+        $st = $this->db->prepare($sql . ' ORDER BY id DESC');
+        $st->execute($params);
         return $st->fetchAll();
     }
 
-    public function toggleActive(int $id): bool
+    /** Keep the acting administrator active even for a direct form submission. */
+    public function setActive(int $id, int $actorId, int $active): bool
     {
-        $st = $this->db->prepare('UPDATE users SET is_active = NOT is_active WHERE id = :id');
-        $st->execute(['id' => $id]);
+        $st = $this->db->prepare('UPDATE users SET is_active = :active WHERE id = :id AND id <> :actor AND is_active <> :desired');
+        $st->execute(['id' => $id, 'actor' => $actorId, 'active' => $active, 'desired' => $active]);
         return $st->rowCount() === 1;
     }
 
+    /** Counts for the admin role dial. */
+    public function roleCounts(): array
+    {
+        $st = $this->db->prepare('SELECT role, COUNT(*) FROM users GROUP BY role');
+        $st->execute();
+        return $st->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    /** New accounts used by the weekly activity calendar. */
+    public function signupsForWeek(DateTimeImmutable $week): array
+    {
+        $st = $this->db->prepare(
+            'SELECT full_name, email, created_at FROM users WHERE created_at >= :start AND created_at < :end'
+        );
+        $st->execute(['start' => $week->format('Y-m-d'), 'end' => $week->modify('+7 days')->format('Y-m-d')]);
+        return $st->fetchAll();
+    }
+
+    /** Five most recently created accounts, with a stable tie-breaker. */
+    public function recentSignups(): array
+    {
+        $st = $this->db->prepare('SELECT full_name, email, role, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 5');
+        $st->execute();
+        return $st->fetchAll();
+    }
+
+    /** Count accounts. */
     public function count(): int
     {
         return (int) $this->db->query('SELECT COUNT(*) FROM users')->fetchColumn();
@@ -57,8 +98,23 @@ final class UserModel
 
     public function updateRole(int $id, string $role): bool
     {
-        $st = $this->db->prepare('UPDATE users SET role = :role WHERE id = :id');
+        $st = $this->db->prepare('UPDATE users SET role = :role WHERE id = :id AND role = \'volunteer\' AND is_active = 1');
         $st->execute(['role' => $role, 'id' => $id]);
         return $st->rowCount() === 1;
+    }
+
+    /** Record a failed login attempt for throttle enforcement. */
+    public function recordLoginAttempt(string $email, string $ip): void
+    {
+        $st = $this->db->prepare('INSERT INTO login_attempts (email, ip) VALUES (:email, :ip)');
+        $st->execute(['email' => strtolower(trim($email)), 'ip' => $ip]);
+    }
+
+    /** Count recent failed login attempts for an email and IP. */
+    public function recentLoginAttempts(string $email, string $ip): int
+    {
+        $st = $this->db->prepare('SELECT COUNT(*) FROM login_attempts WHERE email = :email AND ip = :ip AND attempted_at >= (NOW() - INTERVAL 15 MINUTE)');
+        $st->execute(['email' => strtolower(trim($email)), 'ip' => $ip]);
+        return (int) $st->fetchColumn();
     }
 }

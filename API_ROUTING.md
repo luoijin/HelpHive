@@ -99,6 +99,8 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 | POST | `/admin/organizations/{id}/approve` | `AdminController@approveOrg` | A |
 | POST | `/admin/organizations/{id}/reject` | `AdminController@rejectOrg` | A |
 
+Admin actions require the administrator role and a POST CSRF token. Account forms submit `active=0` or `active=1`. Organization decisions include the displayed `expected` state and `application` fingerprint. The organizations list accepts `status=all|pending|approved|rejected`. User search accepts `q` and `role`.
+
 ## Route to view map
 
 | Route | View |

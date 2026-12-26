@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Signup, organization onboarding and session actions. */
 final class AuthController
 {
     /** GET /register */
@@ -10,6 +11,9 @@ final class AuthController
         $currentUser = Auth::user();
 
         if ($role === 'organization') {
+            if ($currentUser && $currentUser['role'] === Auth::ADMIN) {
+                redirect('/admin/dashboard');
+            }
             if ($currentUser === null) {
                 // Guest side: Show guest organization landing page
                 view('org/guest', ['title' => 'Register Your Organization — HelpHive']);
@@ -72,6 +76,10 @@ final class AuthController
     public function register(): void
     {
         $role = $_POST['role'] ?? 'volunteer';
+        if (Auth::user() && $role !== 'organization') {
+            Flash::error('Log out before registering another account.');
+            redirect('/');
+        }
         if (!in_array($role, ['volunteer', 'organization'], true)) {
             $role = 'volunteer';
         }
@@ -82,36 +90,40 @@ final class AuthController
 
         // Organization registration (User side validation)
         if ($role === 'organization') {
-            $currentUser = Auth::user();
-            if ($currentUser === null) {
-                Flash::error('You must be logged in to register an organization. Please log in or create an account first.');
-                redirect('/?modal=login');
+            $currentUser = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
+
+            $field = static fn(string $key): string => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+            $orgName = $field('organization_name');
+            $orgType = $field('organization_type');
+            $causeArea = $field('cause_area');
+            $location = $field('location');
+            $streetAddress = $field('street_address');
+            $description = $field('description');
+            $contactPerson = $field('contact_person');
+            $position = $field('position');
+            $contactNumber = $field('contact_number');
+            $website = $field('website');
+            if ($website !== '' && strlen($website) > 2048) {
+                Flash::error('Website URL is too long.');
+                redirect('/org/register');
             }
+            $contactEmail = strtolower($field('email'));
+            $userId = (int) $currentUser['id'];
+            $db = Database::connection();
+            $userModel = new UserModel($db);
 
-            $orgName = trim($_POST['organization_name'] ?? '');
-            $orgType = trim($_POST['organization_type'] ?? 'Nonprofit Organization');
-            $causeArea = trim($_POST['cause_area'] ?? '');
-            $location = trim($_POST['location'] ?? '');
-            $streetAddress = trim($_POST['street_address'] ?? '');
-            $description = trim($_POST['description'] ?? '');
-            $contactPerson = trim($_POST['contact_person'] ?? ($_POST['full_name'] ?? ''));
-            $position = trim($_POST['position'] ?? '');
-            $contactNumber = trim($_POST['contact_number'] ?? '');
-            $website = trim($_POST['website'] ?? '');
-
-            $userModel = new UserModel(Database::connection());
-            $userRecord = $userModel->findById((int) $currentUser['id']);
-            $defaultEmail = $userRecord['email'] ?? '';
-            $contactEmail = strtolower(trim($_POST['email'] ?? $defaultEmail));
-
-            if ($contactEmail !== '' && !filter_var($contactEmail, FILTER_VALIDATE_EMAIL)) {
-                Flash::error('Please enter a valid organization contact email address.');
-                redirect('/register?role=organization');
+            if (in_array('', [$orgName, $location, $description, $contactPerson, $position], true)
+                || !in_array($orgType, ['Nonprofit Organization', 'Community Group', 'School / Educational Institution', 'Government Organization', 'Other'], true)
+                || !in_array($causeArea, ['Environment', 'Education', 'Community Support', 'Animal Welfare'], true)) {
+                Flash::error('Complete the required organization and representative details.');
+                redirect('/org/register');
             }
-
-            if ($orgName === '' || $location === '' || $description === '') {
-                Flash::error('Please fill in all required organization fields.');
-                redirect('/register?role=organization');
+            if (!filter_var($contactEmail, FILTER_VALIDATE_EMAIL) || strlen($contactEmail) > 190
+                || ($contactNumber !== '' && !preg_match('/^[+0-9 ().-]{7,25}$/D', $contactNumber))
+                || ($website !== '' && (!filter_var($website, FILTER_VALIDATE_URL)
+                    || !in_array(parse_url($website, PHP_URL_SCHEME), ['http', 'https'], true)))) {
+                Flash::error('Enter a valid email, phone number and website address.');
+                redirect('/org/register');
             }
 
             $orgModel = new OrganizationModel(Database::connection());
@@ -137,21 +149,39 @@ final class AuthController
 
             $fullDesc = implode(' ', $metadata) . ($metadata ? "\n\n" : '') . $description;
 
-            $orgModel->create(
-                (int) $currentUser['id'],
-                $orgName,
-                $fullDesc,
-                $contactEmail,
-                $fullLocation,
-                0 // requires admin approval
-            );
-
-            // Update user role to organization and refresh session
-            $userModel->updateRole((int) $currentUser['id'], Auth::ORGANIZATION);
-            $freshUser = $userModel->findById((int) $currentUser['id']);
-            if ($freshUser !== null) {
-                Auth::login($freshUser);
+            if (mb_strlen($orgName) > 160 || mb_strlen($fullLocation) > 160 || strlen($fullDesc) > 65535) {
+                Flash::error('Limit the name and combined address to 160 characters each and shorten the description.');
+                redirect('/org/register');
             }
+            try {
+                $db->beginTransaction();
+                $lock = $db->prepare("SELECT id FROM users WHERE id = ? AND role = 'volunteer' AND is_active = 1 FOR UPDATE");
+                $lock->execute([$userId]);
+                $history = $db->prepare('SELECT 1 FROM registrations WHERE volunteer_id = ? LIMIT 1 FOR UPDATE');
+                $history->execute([$userId]);
+                if (!$lock->fetchColumn() || $history->fetchColumn()) {
+                    $db->rollBack();
+                    Flash::error('Only volunteers without registrations can apply. Please create a separate account.');
+                    redirect('/');
+                }
+                $orgModel->create($userId, $orgName, $fullDesc, $contactEmail, $fullLocation);
+                if (!$userModel->updateRole($userId, Auth::ORGANIZATION)) {
+                    throw new RuntimeException('Role update failed.');
+                }
+                $freshUser = $userModel->findById($userId);
+                if (!$freshUser) {
+                    throw new RuntimeException('Account unavailable.');
+                }
+                $db->commit();
+            } catch (Throwable $error) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                error_log('Organization application: ' . $error->getMessage());
+                Flash::error('Unable to save your application. Please try again.');
+                redirect('/org/register');
+            }
+            Auth::login($freshUser);
 
             Flash::success('Organization submitted successfully! Awaiting administrator approval.');
             redirect('/org/dashboard');
@@ -186,17 +216,33 @@ final class AuthController
             redirect($signupModalUrl);
         }
 
-        $userModel = new UserModel(Database::connection());
-        if ($userModel->findByEmail($email) !== null) {
-            Flash::error('An account with this email address already exists. Please log in.');
-            redirect($loginModalUrl);
+        try {
+            $userModel = new UserModel(Database::connection());
+            if ($userModel->findByEmail($email) !== null) {
+                Flash::error('An account with this email address already exists. Please log in.');
+                redirect($loginModalUrl);
+            }
+
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $userId = $userModel->create($fullName, $email, $hash, 'volunteer');
+            $user = $userModel->findById($userId);
+            if ($user === null) {
+                throw new RuntimeException('Newly created user could not be loaded.');
+            }
+            Auth::login($user);
+        } catch (PDOException $e) {
+            error_log('Signup database error: ' . $e->getMessage());
+            $message = 'We could not create your account right now. Please try again.';
+            if (strtolower((string) env('APP_ENV', 'local')) === 'local') {
+                $message .= ' Database: ' . $e->getMessage();
+            }
+            Flash::error($message);
+            redirect($signupModalUrl);
+        } catch (RuntimeException $e) {
+            error_log('Signup session error: ' . $e->getMessage());
+            Flash::error('We could not complete signup right now. Please try again.');
+            redirect($signupModalUrl);
         }
-
-        $hash = password_hash($password, PASSWORD_DEFAULT);
-        $userId = $userModel->create($fullName, $email, $hash, 'volunteer');
-
-        $user = $userModel->findById($userId);
-        Auth::login($user);
 
         Flash::success('Account created successfully! Welcome to HelpHive.');
         $successDestination = ($returnTo !== '/' && $returnTo !== '/register') ? $returnTo : '/opportunities';
@@ -239,9 +285,22 @@ final class AuthController
         }
 
         $userModel = new UserModel(Database::connection());
-        $user = $userModel->findByEmail($email);
+        try {
+            if ($userModel->recentLoginAttempts($email, $ip) >= 5) {
+                Flash::error('Too many failed login attempts. Please try again later.');
+                redirect($loginModalUrl);
+            }
+        } catch (PDOException $e) { error_log('Login throttle unavailable: ' . $e->getMessage()); }
+        try {
+            $user = $userModel->findByEmail($email);
+        } catch (PDOException $e) {
+            error_log('Login database error: ' . $e->getMessage());
+            Flash::error('Login is temporarily unavailable. Please try again.');
+            redirect($loginModalUrl);
+        }
 
         if ($user === null || !password_verify($password, $user['password_hash'])) {
+            try { $userModel->recordLoginAttempt($email, $ip); } catch (PDOException $e) { error_log('Login attempt record failed: ' . $e->getMessage()); }
             $attempts['count'] = ($attempts['count'] ?? 0) + 1;
             if ($attempts['count'] >= 5) {
                 $attempts['locked_until'] = time() + 900; // 15-minute lockout

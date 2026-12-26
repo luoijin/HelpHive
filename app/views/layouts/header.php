@@ -12,17 +12,21 @@ $userName = $currentUser['name'] ?? 'Volunteer';
     <!-- Left Section: Logo + Navigation Links Beside It -->
     <div class="nav-left">
       <!-- Brand Logo: HelpHive -->
-      <a href="/" class="brand-logo" aria-label="HelpHive Home">
+      <a href="<?= $userRole === Auth::ADMIN ? '/admin/dashboard' : '/' ?>" class="brand-logo" aria-label="HelpHive Home">
         <img src="<?= asset('assets/images/designs/logo-text.png') ?>" alt="HelpHive" class="logo-img">
       </a>
 
       <!-- Navigation Links (directly beside the logo on the left) -->
       <?php $currentPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); ?>
       <nav class="nav-links">
+        <?php if ($userRole !== Auth::ADMIN): ?>
         <a href="/" class="nav-item <?= ($currentPath === '/') ? 'active' : '' ?>" id="nav-link-home">Home</a>
         <a href="/opportunities" class="nav-item <?= str_starts_with($currentPath, '/opportunities') ? 'active' : '' ?>" id="nav-link-search">Search Opportunities</a>
+        <?php endif; ?>
         <?php if (!$isLoggedIn || $userRole === Auth::VOLUNTEER): ?>
           <a href="/register?role=organization" class="nav-item <?= (str_contains($_SERVER['REQUEST_URI'] ?? '', 'role=organization') || str_starts_with($currentPath, '/org/register')) ? 'active' : '' ?>" id="nav-link-register-org">Register Organization</a>
+        <?php elseif ($userRole === Auth::ADMIN): ?>
+          <a href="/admin/dashboard" class="nav-item">Admin Dashboard</a>
         <?php elseif ($userRole === Auth::ORGANIZATION): ?>
           <a href="/org/opportunities/create" class="nav-item">Post Opportunity</a>
         <?php endif; ?>

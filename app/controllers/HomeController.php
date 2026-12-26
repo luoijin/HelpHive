@@ -6,6 +6,9 @@ final class HomeController
     /** GET / — Guest & Authenticated users. */
     public function index(): void
     {
+        if ((Auth::user()['role'] ?? '') === Auth::ADMIN) {
+            redirect('/admin/dashboard');
+        }
         view('home/index', [
             'title' => 'HelpHive — Be a Little Buzz of Hope',
         ]);
