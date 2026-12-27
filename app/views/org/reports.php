@@ -1,85 +1,25 @@
 <?php
 declare(strict_types=1);
-
 $rows = $reportRows ?? [];
-$fromDate = $_GET['from'] ?? '';
-$toDate = $_GET['to'] ?? '';
+$registrations = $roster ?? [];
+$opps = $opportunities ?? [];
+$selected = $selectedOpportunityId ?? null;
+$period = $period ?? 0;
+$shownOpps = array_values(array_filter($opps, static fn(array $row): bool => ($selected === null || (int) $row['id'] === $selected) && (!$from || $row['start_at'] >= $from) && (!$to || $row['start_at'] <= $to)));
+$published = count(array_filter($shownOpps, static fn($row) => $row['status'] === 'published'));
+$verified = count($rows);
+$hours = array_reduce($rows, static fn(float $sum, array $row): float => $sum + (float) $row['hours_verified'], 0.0);
+$exportQuery = http_build_query(array_filter(['from' => !$period && $from ? substr($from,0,10) : null, 'to' => !$period && $to ? substr($to,0,10) : null, 'period' => $period ?: null, 'opportunity' => $selected]));
 ?>
-<!-- PARTICIPATION REPORTS (VERIFIED ONLY) -->
-<section id="view-org-reports" class="page-view active" style="display: block;">
-  <div class="section-container">
-    <div class="details-top-nav" style="justify-content: space-between; align-items: center;">
-      <div>
-        <h2 class="section-title">Participation Reports</h2>
-        <p class="section-subtitle">Official records built exclusively from certified and verified volunteer hours.</p>
-      </div>
-      <div style="display: inline-flex; gap: 8px;">
-        <a href="/org/reports/export/csv<?= $fromDate || $toDate ? '?from=' . urlencode($fromDate) . '&to=' . urlencode($toDate) : '' ?>" class="btn btn-ghost" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="download"></i> Export CSV
-        </a>
-        <a href="/org/reports/export/pdf<?= $fromDate || $toDate ? '?from=' . urlencode($fromDate) . '&to=' . urlencode($toDate) : '' ?>" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="file-text"></i> Export PDF
-        </a>
-      </div>
-    </div>
-
-    <!-- Filter Bar -->
-    <form action="/org/reports" method="GET" class="search-top-bar" style="margin-top: 24px; display: flex; gap: 12px; align-items: center;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <label for="rep-from" style="font-size: 14px; font-weight: 600;">From:</label>
-        <input type="date" id="rep-from" name="from" value="<?= e($fromDate) ?>" style="padding: 8px 12px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm);">
-      </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <label for="rep-to" style="font-size: 14px; font-weight: 600;">To:</label>
-        <input type="date" id="rep-to" name="to" value="<?= e($toDate) ?>" style="padding: 8px 12px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm);">
-      </div>
-      <button type="submit" class="btn btn-cause" style="padding: 8px 16px;">Filter</button>
-      <?php if ($fromDate || $toDate): ?>
-        <a href="/org/reports" class="btn btn-ghost" style="text-decoration: none; padding: 8px 16px;">Clear</a>
-      <?php endif; ?>
-    </form>
-
-    <div class="form-card-container" style="max-width: 100%; margin-top: 24px;">
-      <?php if (!empty($rows)): ?>
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; text-align: left;">
-            <thead>
-              <tr style="border-bottom: 2px solid var(--slate-border); color: var(--slate-muted); font-size: 14px;">
-                <th style="padding: 12px 16px;">Opportunity Title</th>
-                <th style="padding: 12px 16px;">Date</th>
-                <th style="padding: 12px 16px;">Volunteer Name</th>
-                <th style="padding: 12px 16px;">Email</th>
-                <th style="padding: 12px 16px;">Attendance</th>
-                <th style="padding: 12px 16px;">Verified Hours</th>
-                <th style="padding: 12px 16px;">Certified Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($rows as $row): ?>
-                <tr style="border-bottom: 1px solid var(--slate-border); font-size: 14px;">
-                  <td style="padding: 14px 16px; font-weight: 600;"><?= e($row['title']) ?></td>
-                  <td style="padding: 14px 16px;"><?= e(date('M d, Y', strtotime($row['start_at'] ?? 'now'))) ?></td>
-                  <td style="padding: 14px 16px;"><?= e($row['volunteer'] ?? $row['full_name'] ?? '') ?></td>
-                  <td style="padding: 14px 16px; color: var(--slate-muted);"><?= e($row['email'] ?? '') ?></td>
-                  <td style="padding: 14px 16px;">
-                    <span class="status-badge approved"><?= e(ucfirst($row['attendance_status'] ?? 'present')) ?></span>
-                  </td>
-                  <td style="padding: 14px 16px; font-weight: 700; color: var(--primary-green);">
-                    <?= number_format((float) ($row['hours_verified'] ?? 0), 2) ?> hrs
-                  </td>
-                  <td style="padding: 14px 16px;"><?= e(date('M d, Y', strtotime($row['verified_at'] ?? 'now'))) ?></td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        </div>
-      <?php else: ?>
-        <div style="text-align: center; padding: 48px;">
-          <i data-lucide="file-check" style="width: 48px; height: 48px; stroke: var(--slate-muted); margin-bottom: 16px;"></i>
-          <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">No verified participation records</h3>
-          <p style="color: var(--slate-muted); margin-bottom: 20px;">Once volunteers are marked present and their hours verified, certified records will appear here.</p>
-        </div>
-      <?php endif; ?>
-    </div>
+<section class="org-workspace section-container">
+  <header class="account-page-heading"><h1>Participation Reports</h1><p>Review your organization's volunteer participation and verified service hours.</p></header>
+  <div class="org-panel"><div class="org-panel-heading"><div><h2><?= e($organization['name'] ?? 'Your organization') ?></h2><p>Volunteer participation summary</p></div><div class="org-actions"><a class="org-outline-button" href="/org/reports/export/csv<?= $exportQuery ? '?' . e($exportQuery) : '' ?>">Export CSV</a><a class="org-yellow-button" href="/org/reports/export/pdf<?= $exportQuery ? '?' . e($exportQuery) : '' ?>">Download PDF</a></div></div>
+    <form action="/org/reports" method="get" class="org-report-filters"><div class="org-field"><label for="report-period">Reporting Period</label><select id="report-period" name="period" onchange="this.form.submit()"><option value="">All time</option><?php foreach ([30 => 'Last 30 days', 90 => 'Last 90 days', 365 => 'Last year'] as $value => $label): ?><option value="<?= $value ?>" <?= $period === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div><div class="org-field"><label for="report-opportunity">Opportunity</label><select id="report-opportunity" name="opportunity" onchange="this.form.submit()"><option value="">All opportunities</option><?php foreach ($opps as $opp): ?><option value="<?= (int) $opp['id'] ?>" <?= $selected === (int) $opp['id'] ? 'selected' : '' ?>><?= e($opp['title']) ?></option><?php endforeach; ?></select></div><label class="org-field">From<input type="date" name="from" value="<?= !$period && $from ? e(substr($from,0,10)) : '' ?>"></label>
+    <label class="org-field">Through<input type="date" name="to" value="<?= !$period && $to ? e(substr($to,0,10)) : '' ?>"></label>
+    <button class="org-outline-button" onclick="this.form.elements.period.value=''">Apply custom dates</button></form>
   </div>
+  <div class="org-stat-grid"><div class="org-stat"><i data-lucide="calendar-days"></i><strong><?= $published ?></strong><span>Published opportunities</span></div><div class="org-stat"><i data-lucide="users"></i><strong><?= count($registrations) ?></strong><span>Volunteer registrations</span></div><div class="org-stat"><i data-lucide="hourglass"></i><strong><?= number_format($hours, 1) ?> hrs</strong><span>Verified volunteer hours</span></div><div class="org-stat"><i data-lucide="badge-check"></i><strong><?= $verified ?></strong><span>Completed participants</span></div></div>
+  <div class="org-panel org-report-summary"><h2>Volunteer Participation Summary</h2><p>Organization-wide registrations and completed participants.</p><strong>Volunteer registrations <span style="float:right"><?= count($registrations) ?></span></strong><div class="org-report-bar"><span style="width:<?= $registrations ? '100' : '0' ?>%"></span></div><strong>Completed participants <span style="float:right"><?= $verified ?></span></strong><div class="org-report-bar"><span style="width:<?= count($registrations) ? min(100, 100 * $verified / count($registrations)) : 0 ?>%"></span></div></div>
+  <div class="org-panel"><div class="org-panel-heading"><div><h2>Opportunity Registration Snapshot</h2><p>Activities listed on your organization overview.</p></div></div><div class="org-table-wrap"><table class="org-table"><thead><tr><th>Opportunity / Activity date</th><th>Status</th><th>Registrations</th></tr></thead><tbody><?php foreach ($shownOpps as $opp): ?><?php $count = count(array_filter($registrations, static fn($r) => (int) $r['opportunity_id'] === (int) $opp['id'])); ?><tr><td><?= e($opp['title']) ?><br><small><?= e(date('M j, Y', strtotime($opp['start_at']))) ?></small></td><td><span class="org-status <?= $opp['status'] === 'published' ? 'approved' : ($opp['status'] === 'cancelled' ? 'rejected' : '') ?>"><?= e(ucfirst($opp['status'])) ?></span></td><td><?= $opp['status'] === 'draft' ? 'Not accepting registrations' : $count ?></td></tr><?php endforeach; ?></tbody></table><?php if (!$shownOpps): ?><p class="org-empty">No opportunities in this period.</p><?php endif; ?></div><p class="org-form-note">Drafts are not accepting registrations. Verified hours include only certified records.</p></div>
+  <div class="org-panel"><h2>Verified participation records</h2><?php if (!$rows): ?><p class="org-empty">No verified participation records for this selection.</p><?php else: ?><div class="org-table-wrap"><table class="org-table"><thead><tr><th>Opportunity</th><th>Volunteer</th><th>Attendance</th><th>Hours</th><th>Certified</th></tr></thead><tbody><?php foreach ($rows as $row): ?><tr><td><?= e($row['title']) ?></td><td><?= e($row['volunteer']) ?></td><td><span class="org-status approved"><?= e(ucfirst($row['attendance_status'])) ?></span></td><td><?= number_format((float) $row['hours_verified'], 2) ?></td><td><?= e(date('M j, Y', strtotime($row['verified_at']))) ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></div>
 </section>

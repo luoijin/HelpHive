@@ -33,13 +33,14 @@ final class OpportunityModel
 
         if ($keyword !== null && $keyword !== '') {
             $escaped = $this->escapeLike(trim($keyword));
-            $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2)';
+            $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2 OR o.skills_needed LIKE :skill OR o.short_description LIKE :summary)';
             $params['kw1'] = '%' . $escaped . '%';
-            $params['kw2'] = '%' . $escaped . '%';
+            $params['skill'] = $params['summary'] = $params['kw2'] = '%' . $escaped . '%';
         }
         if (!empty($cause)) {
-            $sql .= ' AND o.cause_area = :cause';
+            $sql .= ' AND (o.cause_area = :cause OR o.cause_areas LIKE :secondary)';
             $params['cause'] = $cause;
+            $params['secondary'] = '%' . json_encode($cause) . '%';
         }
         if ($location !== null && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
             $sql .= ' AND o.location LIKE :loc';
@@ -82,13 +83,14 @@ final class OpportunityModel
 
         if ($keyword !== null && $keyword !== '') {
             $escaped = $this->escapeLike(trim($keyword));
-            $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2)';
+            $sql .= ' AND (o.title LIKE :kw1 OR o.description LIKE :kw2 OR o.skills_needed LIKE :skill OR o.short_description LIKE :summary)';
             $params['kw1'] = '%' . $escaped . '%';
-            $params['kw2'] = '%' . $escaped . '%';
+            $params['skill'] = $params['summary'] = $params['kw2'] = '%' . $escaped . '%';
         }
         if (!empty($cause)) {
-            $sql .= ' AND o.cause_area = :cause';
+            $sql .= ' AND (o.cause_area = :cause OR o.cause_areas LIKE :secondary)';
             $params['cause'] = $cause;
+            $params['secondary'] = '%' . json_encode($cause) . '%';
         }
         if ($location !== null && trim($location) !== '' && strtolower(trim($location)) !== 'any') {
             $sql .= ' AND o.location LIKE :loc';
@@ -148,8 +150,8 @@ final class OpportunityModel
     public function create(array $data): int
     {
         $st = $this->db->prepare(
-            'INSERT INTO opportunities (organization_id, title, description, cause_area, location, start_at, end_at, registration_deadline, capacity, requirements, status)
-             SELECT org.id, :title, :desc, :cause, :loc, :start, :end, :deadline, :cap, :req, :status
+            'INSERT INTO opportunities (organization_id, title, description, short_description, tasks, cause_area, cause_areas, location, location_type, start_at, end_at, registration_deadline, capacity, requirements, good_for, duration, skills_needed, additional_instructions, image_path, status)
+             SELECT org.id, :title, :desc, :short_desc, :tasks, :cause, :causes, :loc, :loc_type, :start, :end, :deadline, :cap, :req, :good_for, :duration, :skills, :instructions, :image, :status
              FROM organizations org WHERE org.id = :oid AND (:requested <> \'published\' OR org.is_approved = 1)'
         );
         $st->execute([
@@ -157,13 +159,22 @@ final class OpportunityModel
             'requested' => $data['status'] ?? 'draft',
             'title' => $data['title'],
             'desc' => $data['description'],
+            'short_desc' => $data['short_description'] ?? null,
+            'tasks' => $data['tasks'] ?? null,
             'cause' => $data['cause_area'],
+            'causes' => $data['cause_areas'] ?? '[]',
             'loc' => $data['location'],
+            'loc_type' => $data['location_type'] ?? 'On-site',
             'start' => $data['start_at'],
             'end' => $data['end_at'],
             'deadline' => $data['registration_deadline'],
             'cap' => $data['capacity'],
             'req' => $data['requirements'] ?? null,
+            'good_for' => $data['good_for'] ?? '[]',
+            'duration' => $data['duration'] ?? 'One day',
+            'skills' => $data['skills_needed'] ?? null,
+            'instructions' => $data['additional_instructions'] ?? null,
+            'image' => $data['image_path'] ?? null,
             'status' => $data['status'] ?? 'draft',
         ]);
         if ($st->rowCount() !== 1) {
@@ -192,9 +203,11 @@ final class OpportunityModel
                 return false;
             }
         $st = $this->db->prepare(
-            'UPDATE opportunities SET title = :title, description = :desc, cause_area = :cause, location = :loc,
+            'UPDATE opportunities SET title = :title, description = :desc, short_description = :short_desc,
+                    tasks = :tasks, cause_area = :cause, cause_areas = :causes, location = :loc, location_type = :loc_type,
                     start_at = :start, end_at = :end, registration_deadline = :deadline, capacity = :cap,
-                    requirements = :req, status = :status
+                    requirements = :req, good_for = :good_for, duration = :duration, skills_needed = :skills,
+                    additional_instructions = :instructions, image_path = :image, status = :status
              WHERE id = :id AND organization_id = :oid AND status IN (\'draft\',\'published\')
                AND (:requested <> \'published\' OR EXISTS (SELECT 1 FROM organizations org
                     WHERE org.id = opportunities.organization_id AND org.is_approved = 1))'
@@ -203,13 +216,22 @@ final class OpportunityModel
             'requested' => $data['status'] ?? 'draft',
             'title' => $data['title'],
             'desc' => $data['description'],
+            'short_desc' => $data['short_description'] ?? null,
+            'tasks' => $data['tasks'] ?? null,
             'cause' => $data['cause_area'],
+            'causes' => $data['cause_areas'] ?? '[]',
             'loc' => $data['location'],
+            'loc_type' => $data['location_type'] ?? 'On-site',
             'start' => $data['start_at'],
             'end' => $data['end_at'],
             'deadline' => $data['registration_deadline'],
             'cap' => $data['capacity'],
             'req' => $data['requirements'] ?? null,
+            'good_for' => $data['good_for'] ?? '[]',
+            'duration' => $data['duration'] ?? 'One day',
+            'skills' => $data['skills_needed'] ?? null,
+            'instructions' => $data['additional_instructions'] ?? null,
+            'image' => $data['image_path'] ?? null,
             'status' => $data['status'] ?? 'draft',
             'id' => $id,
             'oid' => $orgId,

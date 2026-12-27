@@ -66,3 +66,13 @@ function view(string $view, array $data = [], string $layout = 'layouts/main'): 
         echo $content;
     }
 }
+
+function opportunityCover(array $opp): string
+{
+    return 'assets/images/designs/listing-' . match ($opp['cause_area'] ?? '') {
+        'Education' => 'weekend-reading-uddies.jpg',
+        'Animal Welfare' => 'animal-shelter-assistant.jpg',
+        'Community Support' => 'community-care- companion.jpg',
+        default => 'coastal-cleanup-drive.png',
+    };
+}

@@ -69,6 +69,7 @@ final class SavedOpportunityModel
         $st = $this->db->prepare(
             "SELECT s.opportunity_id AS id, s.created_at AS saved_at, o.title,
                     org.name AS org_name, o.description, o.location, o.cause_area, o.start_at, o.capacity,
+                    o.short_description, o.image_path, o.location_type, o.cause_areas, o.good_for, o.duration,
                     CASE WHEN o.status <> 'published' OR org.is_approved = 0 OR owner.is_active = 0 THEN 'Unavailable'
                          WHEN o.registration_deadline < NOW() THEN 'Closed'
                          WHEN (SELECT COUNT(*) FROM registrations r WHERE r.opportunity_id = o.id AND r.status = 'registered') >= o.capacity THEN 'Full'

@@ -28,7 +28,7 @@ $opp = $opportunity ?? [
     <!-- Main Details Card -->
     <div class="opportunity-detail-card" id="opportunity-detail-content">
       <div class="detail-hero-banner">
-        <img src="<?= e($opp['image_url'] ?? asset('assets/images/3f7a0de487a85a9f0d684274dbdcef0b89a3b92d.png')) ?>" alt="<?= e($opp['title']) ?>" onerror="this.src='https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?w=600&auto=format&fit=crop&q=80'">
+        <img src="<?= e(asset($opp['image_path'] ?? opportunityCover($opp))) ?>" alt="<?= e($opp['title']) ?>" onerror="this.src='https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?w=600&auto=format&fit=crop&q=80'">
       </div>
       <div class="detail-body">
         <div class="detail-header-section">
@@ -61,7 +61,7 @@ $opp = $opportunity ?? [
           </div>
           <div class="info-box">
             <div class="label">Suitable for</div>
-            <div class="val"><?= e($opp['good_for'] ?? 'Individuals & Groups') ?></div>
+            <div class="val"><?= e(implode(', ', json_decode($opp['good_for'] ?? '[]', true) ?: ['Everyone'])) ?></div>
           </div>
         </div>
 
@@ -74,22 +74,12 @@ $opp = $opportunity ?? [
           <p class="detail-text"><?= nl2br(e($opp['requirements'])) ?></p>
         <?php endif; ?>
 
-        <h3 class="detail-section-title">What you'll do</h3>
-        <ul class="bullet-checklist">
-          <li>
-            <i data-lucide="check" class="checklist-icon"></i>
-            <span>Participate actively in the scheduled community service activities.</span>
-          </li>
-          <li>
-            <i data-lucide="check" class="checklist-icon"></i>
-            <span>Work collaboratively with fellow registered volunteers and staff.</span>
-          </li>
-          <li>
-            <i data-lucide="check" class="checklist-icon"></i>
-            <span>Follow the organizer's safety guidelines and check in on-site.</span>
-          </li>
-        </ul>
-
+        <?php foreach (['tasks' => "What you'll do", 'skills_needed' => 'Skills needed', 'additional_instructions' => 'Additional instructions'] as $field => $heading): ?>
+          <?php if (!empty($opp[$field])): ?>
+            <h3 class="detail-section-title"><?= e($heading) ?></h3>
+            <p class="detail-text"><?= nl2br(e($opp[$field])) ?></p>
+          <?php endif; ?>
+        <?php endforeach; ?>
         <!-- After the activity Notice (Figma TC_HH_011) -->
         <div class="after-activity-notice">
           <h4>After the activity</h4>

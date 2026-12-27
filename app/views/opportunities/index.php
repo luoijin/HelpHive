@@ -32,8 +32,9 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
     <form action="/opportunities" method="GET" class="search-top-bar" id="search-filter-form" aria-label="Search opportunities" onsubmit="handleSearchSubmit(event)">
       <div class="search-input-field keyword">
         <i data-lucide="search" class="field-icon"></i>
-        <input type="text" name="keyword" id="search-keyword" value="<?= e($keyword) ?>" placeholder="Search by keyword or interest" maxlength="180" aria-label="Keyword">
+        <input type="text" name="keyword" id="search-keyword" value="<?= e($keyword) ?>" placeholder="Search by keyword, skill, or interest" maxlength="180" aria-label="Keyword">
       </div>
+
 
       <!-- Location with PH Cities Dropdown (Default is Any) -->
       <div class="search-input-field location filter-dropdown" id="location-field-wrapper">
@@ -86,13 +87,20 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
         </div>
       </div>
 
+      <button type="submit" class="btn btn-primary search-action-btn" id="search-action-btn">Search</button>
+    </form>
+
+    <details class="listing-filters" open>
+      <summary class="filter-chip"><i data-lucide="sliders-horizontal"></i>Filters on this page</summary>
+      <div class="filters-row">
+      <span class="filters-label"><i data-lucide="filter"></i> Filters</span>
       <!-- Distance Dropdown UI -->
       <div class="search-input-field distance filter-dropdown" id="distance-field-wrapper">
         <button type="button" class="distance-trigger-btn" id="distance-trigger-btn" onclick="toggleDropdown('dropdown-distance'); event.stopPropagation();">
           <span id="distance-label"><?= !empty($selectedDistance) ? e($selectedDistance === 'province' ? 'Within my province' : 'Within ' . $selectedDistance . ' km') : 'Distance' ?></span>
           <i data-lucide="chevron-down" class="dropdown-chevron"></i>
         </button>
-        <input type="hidden" name="distance" id="filter-distance" value="<?= e($selectedDistance) ?>">
+        <input type="hidden" form="search-filter-form" name="distance" id="filter-distance" value="<?= e($selectedDistance) ?>">
         <div class="filter-panel distance-panel" id="dropdown-distance">
           <div class="panel-header">Distance Radius</div>
           <div class="distance-options-list">
@@ -107,24 +115,16 @@ $buildPageUrl = function(int $p) use ($queryParams): string {
         </div>
       </div>
 
-      <!-- Date Range Filter -->
-      <div class="search-input-field date-filter" style="display: flex; align-items: center; gap: 6px; padding: 0 14px;">
-        <i data-lucide="calendar" class="field-icon"></i>
-        <input type="date" aria-label="From date" name="date_from" id="search-date-from" value="<?= e($dateFrom) ?>" placeholder="From" title="Start date from"  style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
-        <span style="color: var(--slate-muted); font-size: 13px;">to</span>
-        <input type="date" aria-label="To date" name="date_to" id="search-date-to" value="<?= e($dateTo) ?>" placeholder="To" title="Start date to"  style="border: none; outline: none; background: transparent; font-size: 14px; color: var(--slate-text);">
+      <div class="filter-dropdown calendar-filter">
+        <button class="filter-chip" type="button" onclick="toggleDropdown('dropdown-calendar')"><i data-lucide="calendar"></i><?= $dateFrom || $dateTo ? 'Dates selected' : 'Date' ?><i data-lucide="chevron-down"></i></button>
+        <div class="filter-panel" id="dropdown-calendar">
+          <label>From <input type="date" name="date_from" form="search-filter-form" id="search-date-from" value="<?= e($dateFrom) ?>"></label>
+          <label>Through <input type="date" name="date_to" form="search-filter-form" id="search-date-to" value="<?= e($dateTo) ?>"></label>
+          <button type="submit" class="org-yellow-button" form="search-filter-form">Apply dates</button>
+        </div>
       </div>
-
-      <?php if ($selectedCause !== ''): ?><input type="hidden" name="cause" value="<?= e($selectedCause) ?>"><?php endif; ?>
-      <?php if (!empty($criteria['include_closed'])): ?><input type="hidden" name="include_closed" value="1"><?php endif; ?>
-      <button type="submit" class="btn btn-primary search-action-btn" id="search-action-btn" >
-        Search
-      </button>
-    </form>
-
-    <details class="listing-filters" open>
-      <summary class="filter-chip"><i data-lucide="sliders-horizontal"></i>Filters on this page</summary>
-      <div class="filters-row">
+      <?php if ($selectedCause !== ''): ?><input type="hidden" name="cause" form="search-filter-form" value="<?= e($selectedCause) ?>"><?php endif; ?>
+      <?php if (!empty($criteria['include_closed'])): ?><input type="hidden" name="include_closed" form="search-filter-form" value="1"><?php endif; ?>
       <div class="filter-dropdown">
         <button type="button" class="filter-chip" onclick="toggleDropdown('dropdown-location-type')">
           Location Type <i data-lucide="chevron-down"></i>

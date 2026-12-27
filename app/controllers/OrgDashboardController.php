@@ -22,6 +22,7 @@ final class OrgDashboardController
         view('org/dashboard', [
             'title' => 'Organization Dashboard — HelpHive',
             'organization' => $org,
+            'opportunities' => $opportunities,
             'stats' => [
                 'opportunities_count' => count($opportunities),
                 'volunteers_count' => $volunteersCount,

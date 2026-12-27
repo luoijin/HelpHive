@@ -20,11 +20,6 @@ final class OrgOpportunityController
      */
     private function validateOpportunityInput(array $input, int $orgId, bool $isApproved): array
     {
-        foreach ($input as $value) {
-            if (!is_string($value)) {
-                return ['data' => [], 'error' => 'Please use the opportunity form fields.'];
-            }
-        }
         [$data, $errors] = OpportunityValidator::validate($input);
         if ($errors) {
             return ['data' => [], 'error' => implode(' ', $errors)];
@@ -44,10 +39,26 @@ final class OrgOpportunityController
         $orgId = (int) $org['id'];
         $oppModel = new OpportunityModel(Database::connection());
         $opportunities = $oppModel->forOrganization($orgId);
+        $requested = filter_var($_GET['opportunity'] ?? 0, FILTER_VALIDATE_INT);
+        $selectedId = $requested && $requested > 0 && in_array($requested, array_map(static fn(array $row): int => (int) $row['id'], $opportunities), true) ? $requested : null;
+        $tab = in_array($_GET['tab'] ?? '', ['all','registered','pending','verified'], true) ? $_GET['tab'] : 'all';
+        $roster = (new HourModel(Database::connection()))->rosterForOrg($orgId, $selectedId);
+        $visibleRoster = array_values(array_filter($roster, static function(array $row) use ($tab): bool {
+            return match ($tab) {
+                'registered' => $row['attendance_status'] === 'pending',
+                'pending' => $row['verification_status'] === 'pending',
+                'verified' => $row['verification_status'] === 'verified',
+                default => true,
+            };
+        }));
 
         view('org/opportunities', [
-            'title' => 'Manage Opportunities — HelpHive',
+            'title' => 'Manage Volunteers & Hours — HelpHive',
             'opportunities' => $opportunities,
+            'roster' => $visibleRoster,
+            'allRoster' => $roster,
+            'selectedOpportunityId' => $selectedId,
+            'rosterTab' => $tab,
             'canPublish' => (bool) $org['is_approved'],
         ]);
     }
@@ -55,9 +66,10 @@ final class OrgOpportunityController
     /** GET /org/opportunities/create */
     public function create(): void
     {
-        Auth::requireRole(Auth::ORGANIZATION);
+        $user = Auth::requireRole(Auth::ORGANIZATION);
         view('org/create_opportunity', [
             'title' => 'Post an Opportunity — HelpHive',
+            'organization' => $this->getOrganization($user),
         ]);
     }
 
@@ -78,18 +90,22 @@ final class OrgOpportunityController
         $data = $validation['data'];
         $requestedStatus = $_POST['status'] ?? 'draft';
 
+        $image = null;
         try {
+            $image = OpportunityImage::save($_FILES['image'] ?? []);
+            $data['image_path'] = $image;
             $oppModel = new OpportunityModel(Database::connection());
-            $oppModel->create($data);
+            $id = $oppModel->create($data);
 
             if (!$isApproved && $requestedStatus === 'published') {
                 Flash::error('Administrator approval is required to publish. Saved as draft.');
             } else {
-                Flash::success('Opportunity created successfully!');
+                $_SESSION['posting_result'] = [$id, $data['status']];
             }
-        } catch (\PDOException $e) {
-            error_log('Database error in OrgOpportunityController@store: ' . $e->getMessage());
-            Flash::error('Could not create opportunity due to a database constraint error.');
+        } catch (Throwable $e) {
+            OpportunityImage::discard($image);
+            error_log('Opportunity creation failed: ' . $e->getMessage());
+            Flash::error($e instanceof DomainException ? $e->getMessage() : 'Could not create opportunity. Please try again.');
             redirect('/org/opportunities/create');
         }
 
@@ -120,6 +136,7 @@ final class OrgOpportunityController
         view('org/edit_opportunity', [
             'title' => 'Edit Opportunity — HelpHive',
             'opportunity' => $opp,
+            'organization' => $this->getOrganization($user),
             'registeredCount' => $registeredCount,
         ]);
     }
@@ -172,8 +189,12 @@ final class OrgOpportunityController
 
         $data = $validation['data'];
 
+        $image = null;
         try {
+            $image = OpportunityImage::save($_FILES['image'] ?? []);
+            $data['image_path'] = $image ?? $existingOpp['image_path'];
             if (!$oppModel->update($id, $orgId, $data)) {
+                OpportunityImage::discard($image);
                 Flash::error('The opportunity or your publishing access changed. Review the current status.');
                 redirect('/org/opportunities');
             }
@@ -181,11 +202,12 @@ final class OrgOpportunityController
             if (!$isApproved && $requestedStatus === 'published') {
                 Flash::error('Administrator approval is required to publish. Saved as draft.');
             } else {
-                Flash::success('Opportunity updated successfully.');
+                $_SESSION['posting_result'] = [$id, $data['status']];
             }
-        } catch (\PDOException $e) {
-            error_log('Database error in OrgOpportunityController@update: ' . $e->getMessage());
-            Flash::error('Could not update opportunity due to a database constraint error.');
+        } catch (Throwable $e) {
+            OpportunityImage::discard($image);
+            error_log('Opportunity update failed: ' . $e->getMessage());
+            Flash::error($e instanceof DomainException ? $e->getMessage() : 'Could not update opportunity. Please try again.');
             redirect('/org/opportunities/' . $id . '/edit');
         }
 
@@ -264,6 +286,7 @@ final class OrgOpportunityController
             redirect('/org/opportunities');
         }
 
+        OpportunityImage::discard($draft['image_path'] ?? null);
         Flash::success('Draft opportunity deleted.');
         redirect('/org/opportunities');
     }
