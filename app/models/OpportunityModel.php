@@ -175,6 +175,22 @@ final class OpportunityModel
     /** Update an opportunity within the owning organization. */
     public function update(int $id, int $orgId, array $data): bool
     {
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->prepare('SELECT status FROM opportunities WHERE id = :id AND organization_id = :org FOR UPDATE');
+            $lock->execute(['id' => $id, 'org' => $orgId]);
+            $current = $lock->fetch();
+            if (!$current || !in_array($current['status'], ['draft', 'published'], true)) {
+                $this->db->rollBack();
+                return false;
+            }
+            $registrations = $this->db->prepare("SELECT id FROM registrations WHERE opportunity_id = :id AND status = 'registered' FOR UPDATE");
+            $registrations->execute(['id' => $id]);
+            $count = count($registrations->fetchAll());
+            if ((int) $data['capacity'] < $count || ($data['status'] === 'draft' && $count > 0)) {
+                $this->db->rollBack();
+                return false;
+            }
         $st = $this->db->prepare(
             'UPDATE opportunities SET title = :title, description = :desc, cause_area = :cause, location = :loc,
                     start_at = :start, end_at = :end, registration_deadline = :deadline, capacity = :cap,
@@ -199,6 +215,7 @@ final class OpportunityModel
             'oid' => $orgId,
         ]);
         if ($st->rowCount() === 1) {
+            $this->db->commit();
             return true;
         }
         // MySQL also reports zero for an unchanged edit.
@@ -208,7 +225,13 @@ final class OpportunityModel
                AND (o.status = 'draft' OR (o.status = 'published' AND org.is_approved = 1))"
         );
         $check->execute(['id' => $id, 'oid' => $orgId, 'status' => $data['status']]);
-        return (bool) $check->fetchColumn();
+        $result = (bool) $check->fetchColumn();
+        $this->db->commit();
+        return $result;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
     }
 
     /** Publish only an owned draft with a current deadline and an approved owner. */
