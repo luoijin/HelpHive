@@ -18,10 +18,15 @@ $userMode = Auth::user() ? 'user' : 'guest';
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>?v=<?= filemtime(BASE_PATH . '/public/assets/css/style.css') ?>">
+  <link rel="stylesheet" href="<?= asset('assets/css/account.css') ?>?v=<?= filemtime(BASE_PATH . '/public/assets/css/account.css') ?>">
 </head>
 <body data-mode="<?= e($userMode) ?>" data-bookmark-role="<?= e(Auth::user()['role'] ?? 'guest') ?>">
 
   <?php require __DIR__ . '/header.php'; ?>
+  <?php $requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); ?>
+  <?php if (Auth::user() && (Auth::user()['role'] ?? '') !== Auth::ADMIN && (str_starts_with($requestPath, '/volunteer/') || str_starts_with($requestPath, '/org/') || str_starts_with($requestPath, '/account/') || in_array($requestPath, ['/profile', '/notifications'], true))): ?>
+    <?php require __DIR__ . '/user_sidebar.php'; ?>
+  <?php endif; ?>
 
   <!-- ================= MAIN CONTENT ================= -->
   <main class="main-wrapper">

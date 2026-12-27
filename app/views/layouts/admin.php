@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 $admin = Auth::user();
+$adminInitials = implode('', array_map(static fn(string $part): string => mb_strtoupper(mb_substr($part, 0, 1)), array_slice(preg_split('/\s+/', trim($admin['name'])) ?: [], 0, 2)));
+$adminNotices = array_slice((new NotificationModel(Database::connection()))->forUser((int) $admin['id']), 0, 5);
 $section = basename($view);
 $links = ['dashboard' => ['Dashboard', 'house'], 'organizations' => ['Organizations', 'building-2'], 'users' => ['Users', 'users']];
 $links['notifications'] = ['Notifications', 'bell'];
+$links['messages'] = ['Messages', 'message-circle'];
 $menuItems = [
     'organizations' => ['?status=pending' => 'Pending reviews', '?status=approved' => 'Approved', '?status=rejected' => 'Rejected'],
     'users' => ['?role=volunteer' => 'Volunteers', '?role=organization' => 'Organizations', '?role=admin' => 'Administrators'],
@@ -65,16 +68,28 @@ $menuItems = [
     </form>
     <div class="identity">
       <a class="primary shortcut" href="/admin/organizations?status=pending" title="Review applications" aria-label="Review applications"><i data-lucide="clipboard-check"></i></a>
+      <details class="admin-notifications">
+        <summary class="admin-bell" title="Notifications" aria-label="Notifications"><i data-lucide="bell"></i></summary>
+        <div class="admin-notification-list">
+          <strong>Notifications</strong>
+          <?php if (!$adminNotices): ?><p>No notifications yet.</p><?php endif; ?>
+          <?php foreach ($adminNotices as $notice): ?>
+            <a href="<?= e(NotificationController::destinationForRole($notice['link'] ?? '', Auth::ADMIN) ?: '/admin/notifications') ?>"><?= e($notice['message']) ?><small><?= e(date('M j, g:i A', strtotime($notice['created_at']))) ?></small></a>
+          <?php endforeach; ?>
+          <a href="/admin/notifications">View all notifications</a>
+        </div>
+      </details>
       <button type="button" id="appearance" title="Toggle theme" aria-label="Dark mode" aria-pressed="false"><i data-lucide="sun"></i></button>
       <details class="profile">
         <summary aria-label="Administrator menu">
-          <b class="avatar"><?= e(strtoupper(substr($admin['name'], 0, 1))) ?></b>
-          <div><?= e($admin['name']) ?><span>Administrator</span></div>
-          <i data-lucide="chevron-down"></i>
+          <b class="avatar"><?= e($adminInitials) ?></b>
+          <span class="sr-only"><?= e($admin['name']) ?> account menu</span>
         </summary>
         <div class="profile-menu" aria-label="Administrator account actions">
           <a href="/admin/users?role=admin"><i data-lucide="shield"></i>Administrators</a>
           <a href="/admin/notifications"><i data-lucide="inbox"></i>Notifications</a>
+          <a href="/admin/messages"><i data-lucide="message-circle"></i>Contact messages</a>
+          <a href="/account/settings"><i data-lucide="settings"></i>Account Settings</a>
           <form method="post" action="/logout"><?= Csrf::field() ?><button type="submit"><i data-lucide="log-out"></i>Log out</button></form>
         </div>
       </details>

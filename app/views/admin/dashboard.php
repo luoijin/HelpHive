@@ -74,6 +74,16 @@ $dayLabel = $selected == $today ? 'Today' : $selected->format('D, M j');
   </section>
 </div>
 <div class="lower">
+  <?php if ($contactMessages): ?>
+  <section class="inbox admin-contact-preview">
+    <div class="bar"><h2>Contact messages</h2><a href="/admin/messages">View all <i data-lucide="arrow-right"></i></a></div>
+    <?php foreach ($contactMessages as $message): ?>
+      <article class="row">
+        <div class="grow"><h3><?= e($message['subject']) ?></h3><p><?= e($message['name']) ?> · <?= e($message['email']) ?></p><p><?= e($message['message']) ?></p></div>
+      </article>
+    <?php endforeach; ?>
+  </section>
+  <?php endif; ?>
   <section class="reviews">
     <div class="bar"><h2>Approval queue <span class="count"><?= count($queue) ?></span></h2><a href="/admin/organizations">View all <i data-lucide="arrow-right"></i></a></div>
     <?php if (!$queue): ?>

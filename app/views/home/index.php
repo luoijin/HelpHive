@@ -16,18 +16,7 @@ declare(strict_types=1);
         <p class="hero-description">
           Discover opportunities to give back, support local organizations, and make a positive impact where it matters most. HelpHive connects volunteers with meaningful ways to serve their communities because even the smallest contribution can inspire great change.
         </p>
-        <form class="hero-cta-wrap discovery-form" action="/opportunities" method="get" role="search">
-          <label class="search-input-field keyword">
-            <i data-lucide="search" class="field-icon"></i>
-            <input type="search" name="keyword" maxlength="180" placeholder="Keyword or interest" aria-label="Keyword or interest">
-          </label>
-          <label class="search-input-field location">
-            <i data-lucide="map-pin" class="field-icon"></i>
-            <input type="search" name="location" maxlength="160" placeholder="City or province" aria-label="City or province">
-          </label>
-          <button type="submit" class="btn hero-btn">Search <i data-lucide="arrow-right"></i></button>
-        </form>
-        <a class="browse-all" href="/opportunities">View all opportunities</a>
+        <a class="btn btn-banner browse-all" href="/opportunities">View all opportunities <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
       </div>
     </div>
   </div>
@@ -101,7 +90,7 @@ declare(strict_types=1);
         <!-- Cause 2 -->
         <article class="cause-card">
           <div class="cause-img-wrap">
-            <img src="<?= asset('assets/images/fa9a09b328e3ff6d275f4933939d59d043244a18.png') ?>" alt="Education & Youth" onerror="this.src='https://images.unsplash.com/photo-1509062522246-3755977927d7?w=600&auto=format&fit=crop&q=80'">
+            <img src="<?= asset('assets/images/designs/home-education-card.jpg') ?>" alt="Education & Youth">
           </div>
           <div class="cause-card-body">
             <h3 class="cause-card-title">Education & Youth</h3>

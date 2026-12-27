@@ -8,7 +8,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 <!-- ================= MODAL: LOGIN ================= -->
 <div class="modal-backdrop <?= $activeModal === 'login' ? 'active' : '' ?>" id="login-modal" onclick="handleBackdropClick(event, 'login-modal')">
   <div class="modal-card">
-    <button type="button" class="modal-close-btn" onclick="closeModal('login-modal')"><i data-lucide="x"></i></button>
+    <button type="button" class="modal-close-btn" aria-label="Close login" onclick="closeModal('login-modal')"><i data-lucide="x"></i></button>
 
     <div class="modal-header">
       <div class="modal-logo-wrap">
@@ -23,7 +23,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 
     <!-- Social Logins -->
     <div class="social-login-group">
-      <button type="button" class="btn-social google" onclick="alert('Google Sign-In integration ready')">
+      <button type="button" class="btn-social google" disabled title="Google sign-in is unavailable. Use email and password.">
         <svg class="social-svg" viewBox="0 0 24 24" width="20" height="20">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -33,7 +33,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
         <span>Continue with Google</span>
       </button>
 
-      <button type="button" class="btn-social facebook" onclick="alert('Facebook Sign-In integration ready')">
+      <button type="button" class="btn-social facebook" disabled title="Facebook sign-in is unavailable. Use email and password.">
         <svg class="social-svg" viewBox="0 0 24 24" width="20" height="20" fill="#1877F2">
           <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
         </svg>
@@ -66,7 +66,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
       <button type="submit" class="btn btn-primary btn-full modal-submit-btn">Log In</button>
 
       <p class="modal-legal-notice">
-        By continuing, you agree to our <a href="#">Terms of Use</a> and <a href="#">Privacy Policy</a>.
+        By continuing, you agree to our <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.
       </p>
     </form>
   </div>
@@ -75,7 +75,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 <!-- ================= MODAL: SIGN UP ================= -->
 <div class="modal-backdrop <?= $activeModal === 'signup' ? 'active' : '' ?>" id="signup-modal" onclick="handleBackdropClick(event, 'signup-modal')">
   <div class="modal-card">
-    <button type="button" class="modal-close-btn" onclick="closeModal('signup-modal')"><i data-lucide="x"></i></button>
+    <button type="button" class="modal-close-btn" aria-label="Close signup" onclick="closeModal('signup-modal')"><i data-lucide="x"></i></button>
 
     <div class="modal-header">
       <div class="modal-logo-wrap">
@@ -90,7 +90,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 
     <!-- Social Logins -->
     <div class="social-login-group">
-      <button type="button" class="btn-social google" onclick="alert('Google Sign-In integration ready')">
+      <button type="button" class="btn-social google" disabled title="Google sign-in is unavailable. Use email and password.">
         <svg class="social-svg" viewBox="0 0 24 24" width="20" height="20">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -100,7 +100,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
         <span>Continue with Google</span>
       </button>
 
-      <button type="button" class="btn-social facebook" onclick="alert('Facebook Sign-In integration ready')">
+      <button type="button" class="btn-social facebook" disabled title="Facebook sign-in is unavailable. Use email and password.">
         <svg class="social-svg" viewBox="0 0 24 24" width="20" height="20" fill="#1877F2">
           <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
         </svg>
@@ -154,131 +154,131 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
           <div class="signup-location-menu" id="signup-location-menu" role="listbox">
             <div class="location-opt-group-label">Cebu &amp; Central Visayas</div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Cebu City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Cebu City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Mandaue City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Mandaue City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Lapu-Lapu City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Lapu-Lapu City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Talisay City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Talisay City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Toledo City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Toledo City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Dumaguete City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Dumaguete City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Tagbilaran City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Tagbilaran City, Philippines</span>
             </div>
 
             <div class="location-opt-group-label">Metro Manila (NCR)</div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Manila, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Manila, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Quezon City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Quezon City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Makati City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Makati City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Taguig City (BGC), Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Taguig City (BGC), Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Pasig City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Pasig City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Mandaluyong City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Mandaluyong City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Pasay City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Pasay City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Parañaque City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Parañaque City, Philippines</span>
             </div>
 
             <div class="location-opt-group-label">Western &amp; Eastern Visayas</div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Iloilo City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Iloilo City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Bacolod City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Bacolod City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Roxas City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Roxas City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Tacloban City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Tacloban City, Philippines</span>
             </div>
 
             <div class="location-opt-group-label">Mindanao</div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Davao City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Davao City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Cagayan de Oro, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Cagayan de Oro, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('General Santos City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">General Santos City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Zamboanga City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Zamboanga City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Iligan City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Iligan City, Philippines</span>
             </div>
 
             <div class="location-opt-group-label">Luzon</div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Baguio City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Baguio City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Angeles City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Angeles City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Antipolo, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Antipolo, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Calamba, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Calamba, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Batangas City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Batangas City, Philippines</span>
             </div>
             <div class="location-dropdown-item" onclick="selectSignupLocation('Naga City, Philippines', this)" role="option">
-              <span class="location-item-flag">🇵🇭</span>
+              <span class="location-item-flag" aria-hidden="true"></span>
               <span class="location-item-text">Naga City, Philippines</span>
             </div>
           </div>
@@ -290,7 +290,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
       <button type="submit" class="btn btn-primary btn-full modal-submit-btn">Sign Up</button>
 
       <p class="modal-legal-notice">
-        By creating an account, you agree to our <a href="#">Terms of Use</a> and <a href="#">Privacy Policy</a>.
+        By creating an account, you agree to our <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.
       </p>
     </form>
   </div>

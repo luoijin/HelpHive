@@ -1,56 +1,14 @@
 <?php
 declare(strict_types=1);
-
 $user = Auth::user();
-$verifiedTotal = (float) ($verifiedHours ?? 0.0);
-$pendingTotal = (float) ($pendingHours ?? 0.0);
-$activeRegistrationsCount = (int) ($registrationsCount ?? 0);
 ?>
-<!-- VOLUNTEER DASHBOARD -->
-<section id="view-volunteer-dashboard" class="page-view active" style="display: block;">
-  <div class="section-container">
-    <div class="section-heading">
-      <h2 class="section-title">Welcome back, <?= e($user['name'] ?? 'Volunteer') ?>!</h2>
-      <p class="section-subtitle">Here is a quick snapshot of your community volunteering journey.</p>
-    </div>
-
-    <!-- Stats Grid -->
-    <div class="hive-cards-grid" style="margin-bottom: 40px;">
-      <div class="hive-feature-card highlighted">
-        <div class="hive-card-icon-wrap green">
-          <i data-lucide="check-circle" class="hive-icon"></i>
-        </div>
-        <h3 class="hive-card-title"><?= number_format($verifiedTotal, 2) ?> hrs</h3>
-        <p class="hive-card-desc">Verified Service Hours certified by organizations.</p>
-        <a href="/volunteer/hours" class="hive-card-arrow"><i data-lucide="arrow-up-right"></i></a>
-      </div>
-
-      <div class="hive-feature-card">
-        <div class="hive-card-icon-wrap yellow">
-          <i data-lucide="clock" class="hive-icon"></i>
-        </div>
-        <h3 class="hive-card-title"><?= number_format($pendingTotal, 2) ?> hrs</h3>
-        <p class="hive-card-desc">Pending Verification awaiting organizer review.</p>
-        <a href="/volunteer/hours" class="hive-card-arrow"><i data-lucide="arrow-up-right"></i></a>
-      </div>
-
-      <div class="hive-feature-card">
-        <div class="hive-card-icon-wrap blue">
-          <i data-lucide="calendar" class="hive-icon"></i>
-        </div>
-        <h3 class="hive-card-title"><?= $activeRegistrationsCount ?> Activities</h3>
-        <p class="hive-card-desc">Active registrations and upcoming events.</p>
-        <a href="/volunteer/registrations" class="hive-card-arrow"><i data-lucide="arrow-up-right"></i></a>
-      </div>
-    </div>
-
-    <!-- Quick Action Banner -->
-    <div class="banner-section" style="border-radius: var(--radius-lg); margin-top: 24px;">
-      <div class="banner-inner">
-        <h2 class="banner-title">Find Your Next Impactful Event</h2>
-        <p class="banner-sub">Explore dozens of open volunteer initiatives across your local community.</p>
-        <a href="/opportunities" class="btn btn-banner" style="text-decoration: none; display: inline-block;">Browse Open Opportunities</a>
-      </div>
-    </div>
+<section id="view-volunteer-dashboard" class="account-page section-container">
+  <header class="account-page-heading"><p class="dashboard-eyebrow">YOUR DASHBOARD</p><h1>Welcome back, <?= e($user['name'] ?? 'Volunteer') ?>!</h1><p>Here is a quick snapshot of your community volunteering journey.</p></header>
+  <div class="dashboard-stat-grid">
+    <a href="/volunteer/hours" class="dashboard-stat"><span class="dashboard-stat-icon"><i data-lucide="badge-check"></i></span><span>Verified Service Hours</span><strong><?= e(number_format((float) ($verifiedHours ?? 0), 2)) ?> <small>hrs</small></strong><p>Confirmed by organizations</p></a>
+    <a href="/volunteer/hours" class="dashboard-stat"><span class="dashboard-stat-icon"><i data-lucide="hourglass"></i></span><span>Pending Verification</span><strong><?= e(number_format((float) ($pendingHours ?? 0), 2)) ?> <small>hrs</small></strong><p>Waiting for organizer review</p></a>
+    <a href="/volunteer/registrations" class="dashboard-stat"><span class="dashboard-stat-icon"><i data-lucide="calendar-days"></i></span><span>Your Applications</span><strong><?= (int) ($registrationsCount ?? 0) ?></strong><p>Registrations and upcoming events</p></a>
   </div>
+  <div class="dashboard-next"><div><p class="dashboard-eyebrow">MAKE AN IMPACT</p><h2>Find your next opportunity</h2><p>Explore open volunteer activities that match your interests and schedule.</p></div><a href="/opportunities" class="btn btn-primary">Browse opportunities <i data-lucide="arrow-up-right"></i></a></div>
+  <div class="dashboard-links"><a href="<?= $user['role'] === Auth::VOLUNTEER ? '/volunteer/saved' : '/volunteer/registrations' ?>"><i data-lucide="bookmark"></i><span><?= $user['role'] === Auth::VOLUNTEER ? 'Saved opportunities' : 'My applications' ?></span><i data-lucide="arrow-right"></i></a><a href="/profile"><i data-lucide="user-round"></i><span>Complete your profile</span><i data-lucide="arrow-right"></i></a></div>
 </section>

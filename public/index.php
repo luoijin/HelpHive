@@ -4,9 +4,11 @@ declare(strict_types=1);
 // The PHP development router must let the built-in server deliver public assets.
 if (PHP_SAPI === 'cli-server') {
     $assetPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-    if (str_starts_with($assetPath, '/assets/') && !str_contains($assetPath, "\0")) {
+    if ((str_starts_with($assetPath, '/assets/') || str_starts_with($assetPath, '/uploads/organizations/') || str_starts_with($assetPath, '/uploads/opportunities/')) && !str_contains($assetPath, "\0")) {
         $file = realpath(__DIR__ . $assetPath);
-        if ($file && str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR)
+        if ($file && (str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR)
+            || str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'organizations' . DIRECTORY_SEPARATOR)
+            || str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'opportunities' . DIRECTORY_SEPARATOR))
             && is_file($file) && in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)),
                 ['css', 'js', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'woff', 'woff2', 'ico'], true)) {
             return false;
@@ -17,6 +19,7 @@ if (PHP_SAPI === 'cli-server') {
 define('BASE_PATH', dirname(__DIR__));
 require BASE_PATH . '/config/env.php';
 loadEnv(BASE_PATH . '/.env');
+ini_set('display_errors', strtolower((string) env('APP_ENV', 'local')) === 'local' ? '1' : '0');
 
 foreach (['utils/Database', 'utils/Auth', 'utils/Csrf', 'utils/helpers'] as $f) {
     require BASE_PATH . "/app/$f.php";

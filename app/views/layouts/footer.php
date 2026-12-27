@@ -13,9 +13,9 @@ declare(strict_types=1);
       </div>
       <p class="footer-tagline">Small Acts, Lasting Impact.</p>
       <div class="legal-links footer-legal-inline" style="margin-top: 14px;">
-        <a href="#" onclick="alert('HelpHive Terms of Use'); return false;">Terms</a>
+        <a href="/terms">Terms</a>
         <span class="divider" style="color: var(--slate-border); margin: 0 4px;">|</span>
-        <a href="#" onclick="alert('HelpHive Privacy Policy'); return false;">Privacy Policy</a>
+        <a href="/privacy">Privacy Policy</a>
       </div>
     </div>
 

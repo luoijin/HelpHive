@@ -5,6 +5,8 @@ $currentUser = Auth::user();
 $isLoggedIn = $currentUser !== null;
 $userRole = $currentUser['role'] ?? 'guest';
 $userName = $currentUser['name'] ?? 'Volunteer';
+$initials = implode('', array_map(static fn(string $part): string => mb_strtoupper(mb_substr($part, 0, 1)), array_slice(preg_split('/\s+/', trim($userName)) ?: [], 0, 2)));
+$recentNotifications = $isLoggedIn ? array_slice((new NotificationModel(Database::connection()))->forUser((int) Auth::id()), 0, 5) : [];
 $bookmarkCount = 0;
 if ($userRole === Auth::VOLUNTEER) {
     $bookmarkCount = (new SavedOpportunityModel(Database::connection()))->countForUser((int) Auth::id());
@@ -48,11 +50,21 @@ if ($userRole === Auth::VOLUNTEER) {
       <?php else: ?>
         <!-- Logged-in Actions -->
         <div class="nav-actions user-only" style="display: flex;">
+          <details class="header-notifications">
+            <summary aria-label="Notifications" title="Notifications"><i data-lucide="bell"></i><?php if (count(array_filter($recentNotifications, static fn(array $notice): bool => !$notice['is_read']))): ?><span class="notification-dot"></span><?php endif; ?></summary>
+            <div class="notification-popover">
+              <strong>Notifications</strong>
+              <?php if (!$recentNotifications): ?><p>No notifications yet.</p><?php endif; ?>
+              <?php foreach ($recentNotifications as $notice): ?>
+                <a href="<?= e(NotificationController::destinationForRole($notice['link'] ?? '', $userRole) ?: ($userRole === Auth::ADMIN ? '/admin/notifications' : '/notifications')) ?>"><span><?= e($notice['message']) ?></span><small><?= e(date('M j, g:i A', strtotime($notice['created_at']))) ?></small></a>
+              <?php endforeach; ?>
+              <a href="/notifications">View all notifications</a>
+            </div>
+          </details>
           <div class="profile-trigger-wrapper">
             <button type="button" class="profile-trigger-btn" id="profile-dropdown-btn" onclick="toggleProfileMenu()">
-              <img src="<?= asset('assets/images/221bd9d1a676573b8f2e9d5942d9403c38e5a153.png') ?>" alt="Avatar" class="profile-avatar" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'">
-              <span class="profile-name"><?= e($userName) ?></span>
-              <i data-lucide="chevron-down" class="profile-chevron"></i>
+              <span class="profile-initials" aria-hidden="true"><?= e($initials) ?></span>
+              <span class="sr-only">Open account menu</span>
             </button>
 
             <!-- Profile / Options Dropdown Menu -->
@@ -60,10 +72,6 @@ if ($userRole === Auth::VOLUNTEER) {
               <?php if ($userRole === Auth::VOLUNTEER): ?>
                 <!-- MY ACTIVITIES -->
                 <div class="menu-section-header">MY ACTIVITIES</div>
-                <a href="/volunteer/dashboard" class="dropdown-link">
-                  <i data-lucide="layout-dashboard" class="menu-icon"></i>
-                  <span>My Dashboard</span>
-                </a>
                 <a href="/volunteer/saved" class="dropdown-link">
                   <i data-lucide="bookmark" class="menu-icon"></i>
                   <span>Saved Opportunities <b data-saved-count><?= (int) $bookmarkCount ?></b></span>
@@ -76,6 +84,11 @@ if ($userRole === Auth::VOLUNTEER) {
                   <i data-lucide="clock" class="menu-icon"></i>
                   <span>My Service Hours</span>
                 </a>
+                <div class="menu-section-header">ORGANIZATION</div>
+                <a href="/org/register" class="dropdown-link"><i data-lucide="building-2" class="menu-icon"></i><span>My Organization</span></a>
+                <a href="/org/register" class="dropdown-link"><i data-lucide="calendar-plus" class="menu-icon"></i><span>Post an Opportunity</span></a>
+                <a href="/org/register" class="dropdown-link"><i data-lucide="users" class="menu-icon"></i><span>Manage Volunteers &amp; Hours</span></a>
+                <a href="/org/register" class="dropdown-link"><i data-lucide="chart-no-axes-combined" class="menu-icon"></i><span>Participation Reports</span></a>
               <?php endif; ?>
 
               <?php if ($userRole === Auth::ORGANIZATION): ?>
@@ -91,7 +104,7 @@ if ($userRole === Auth::VOLUNTEER) {
                 </a>
                 <a href="/org/opportunities" class="dropdown-link">
                   <i data-lucide="clipboard-check" class="menu-icon"></i>
-                  <span>Manage Opportunities & Hours</span>
+                  <span>Manage Volunteers &amp; Hours</span>
                 </a>
                 <a href="/org/reports" class="dropdown-link">
                   <i data-lucide="trending-up" class="menu-icon"></i>
@@ -134,10 +147,12 @@ if ($userRole === Auth::VOLUNTEER) {
 
               <!-- ACCOUNT -->
               <div class="menu-section-header">ACCOUNT</div>
+              <a href="/profile" class="dropdown-link"><i data-lucide="user-round" class="menu-icon"></i><span>My Profile</span></a>
               <a href="/notifications" class="dropdown-link">
                 <i data-lucide="bell" class="menu-icon"></i>
                 <span>Notifications</span>
               </a>
+              <a href="/account/settings" class="dropdown-link"><i data-lucide="settings" class="menu-icon"></i><span>Account Settings</span></a>
               <div class="menu-divider"></div>
               <form action="/logout" method="POST" style="margin: 0;">
                 <?= Csrf::field() ?>

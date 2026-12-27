@@ -447,18 +447,18 @@ function normalizeOpportunity(raw) {
   const id = raw.id;
   const title = raw.title || 'Community Service Opportunity';
   const org = raw.org || raw.org_name || 'HelpHive Partner';
-  const cause = raw.cause || raw.cause_area || 'Community Support';
+  const cause = raw.cause || raw.cause_areas || raw.cause_area || 'Community Support';
   const type = raw.type || raw.location_type || 'On-site';
   const city = raw.city || raw.location || 'Cebu City, Philippines';
   const schedule = raw.schedule || (raw.start_at ? new Date(raw.start_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'Scheduled Event');
   const time = raw.time || (raw.start_at ? new Date(raw.start_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Upcoming');
   const duration = raw.duration || 'One day';
   const goodFor = raw.goodFor || raw.good_for || 'Individuals & Groups';
-  const skills = raw.skills || 'General Volunteering';
+  const skills = raw.skills || raw.skills_needed || 'General Volunteering';
   const capacity = raw.capacity || 25;
   const image = raw.image || raw.image_url || '/assets/images/3f7a0de487a85a9f0d684274dbdcef0b89a3b92d.png';
   const fallbackImg = image;
-  const description = raw.description || 'Join this meaningful opportunity to support local community initiatives.';
+  const description = [raw.description, raw.short_description].filter(Boolean).join(' ') || 'Join this meaningful opportunity to support local community initiatives.';
   const about = raw.about || raw.description || 'HelpHive connects volunteers with organizations doing vital community work.';
   const requirements = raw.requirements || 'Please bring comfortable attire and personal water bottle.';
   const tasks = raw.tasks || [
@@ -1131,8 +1131,8 @@ function applyFilters() {
 /** Submit text, location and calendar fields to the full, paginated search. */
 function handleSearchSubmit(event) {
   const form = event.currentTarget;
-  const from = form.querySelector('input[name="date_from"]');
-  const to = form.querySelector('input[name="date_to"]');
+  const from = document.getElementById('search-date-from');
+  const to = document.getElementById('search-date-to');
   if (from.value && to.value && to.value < from.value) {
     event.preventDefault();
     to.setCustomValidity('Select an end date on or after the start date.');
@@ -1147,7 +1147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('search-filter-form');
   if (!form) return;
   const clearDateError = () => form.elements.namedItem('date_to').setCustomValidity('');
-  form.addEventListener('input', clearDateError);
+  document.querySelectorAll('.listing-filters input[type=date]').forEach(el => el.addEventListener('input', clearDateError));
   const disclosure = document.querySelector('.listing-filters');
   if (disclosure) {
     const desktop = window.matchMedia('(min-width: 769px)');
@@ -1359,6 +1359,7 @@ function toggleSignupLocationDropdown(dropdownId) {
     el.classList.add('open');
     adjustSignupLocationMenuDirection(el);
   }
+  el.querySelector('.location-dropdown-trigger')?.setAttribute('aria-expanded', String(!isOpen));
 }
 
 function adjustSignupLocationMenuDirection(container) {
@@ -1395,6 +1396,7 @@ function selectSignupLocation(locVal, optionEl) {
 
   if (trigger) {
     trigger.classList.remove('field-invalid');
+    trigger.setAttribute('aria-expanded', 'false');
   }
 
   if (dropdown) {
@@ -1403,6 +1405,35 @@ function selectSignupLocation(locVal, optionEl) {
     dropdown.classList.remove('open');
   }
 }
+document.addEventListener('DOMContentLoaded', () => {
+  const dropdown = document.getElementById('signup-location-dropdown');
+  if (!dropdown) return;
+  const trigger = dropdown.querySelector('.location-dropdown-trigger');
+  const options = [...dropdown.querySelectorAll('[role=option]')];
+  options.forEach(option => {
+    option.tabIndex = 0;
+    option.setAttribute('aria-selected', String(option.classList.contains('selected')));
+  });
+  dropdown.addEventListener('keydown', event => {
+    const index = options.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      dropdown.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!dropdown.classList.contains('open')) toggleSignupLocationDropdown(dropdown.id);
+      options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+    } else if ((event.key === 'Enter' || event.key === ' ') && index >= 0) {
+      event.preventDefault();
+      options[index].click();
+      options.forEach(option => option.setAttribute('aria-selected', String(option === options[index])));
+      trigger.focus();
+    }
+  });
+  new MutationObserver(() => trigger.setAttribute('aria-expanded', String(dropdown.classList.contains('open'))))
+    .observe(dropdown, {attributes:true, attributeFilter:['class']});
+});
 function toggleRoleDropdown(dropdownId) {
   const el = document.getElementById(dropdownId);
   if (!el) return;
