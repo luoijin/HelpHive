@@ -240,20 +240,30 @@ final class OpportunityModel
                 'SELECT r.volunteer_id, o.title
                  FROM registrations r
                  JOIN opportunities o ON o.id = r.opportunity_id
-                 WHERE r.opportunity_id = :id AND r.status = \'registered\''
+                 LEFT JOIN attendance_and_hours ah ON ah.registration_id = r.id
+                 WHERE r.opportunity_id = :id AND o.organization_id = :oid
+                   AND r.status = \'registered\'
+                   AND (ah.verification_status IS NULL OR ah.verification_status <> \'verified\')
+                 FOR UPDATE'
             );
-            $volQuery->execute(['id' => $id]);
+            $volQuery->execute(['id' => $id, 'oid' => $orgId]);
             $volunteers = $volQuery->fetchAll();
 
             $upReg = $this->db->prepare(
-                'UPDATE registrations SET status = \'cancelled\' WHERE opportunity_id = :id AND status = \'registered\''
+                'UPDATE registrations r
+                 JOIN opportunities o ON o.id = r.opportunity_id
+                 LEFT JOIN attendance_and_hours ah ON ah.registration_id = r.id
+                 SET r.status = \'cancelled\'
+                 WHERE r.opportunity_id = :id AND o.organization_id = :oid
+                   AND r.status = \'registered\'
+                   AND (ah.verification_status IS NULL OR ah.verification_status <> \'verified\')'
             );
-            $upReg->execute(['id' => $id]);
+            $upReg->execute(['id' => $id, 'oid' => $orgId]);
 
             $this->db->commit();
             return $volunteers;
-        } catch (PDOException $e) {
-            $this->db->rollBack();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
     }
