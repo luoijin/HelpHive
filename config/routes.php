@@ -32,6 +32,15 @@ return [
     ['GET',  '/faqs',                           'HomeController@faqs'],              // G
     ['GET',  '/contact',                        'HomeController@contact'],           // G
     ['POST', '/contact',                        'HomeController@submitContact'],     // G
+    ['GET',  '/terms',                          'HomeController@terms'],             // G
+    ['GET',  '/privacy',                        'HomeController@privacy'],           // G
+    ['GET',  '/account/settings',               'AccountController@index'],         // AUTH
+    ['GET',  '/profile',                        'AccountController@showProfile'],   // AUTH
+    ['POST', '/profile',                        'AccountController@updateProfile'], // AUTH
+    ['POST', '/account/settings/profile',      'AccountController@profile'],       // AUTH
+    ['POST', '/account/settings/password',     'AccountController@password'],      // AUTH
+    ['GET',  '/account/settings/export',        'AccountController@export'],        // AUTH
+    ['POST', '/account/settings/delete',       'AccountController@delete'],        // AUTH
 
     // ---------------------------------------------------------------
     // Authentication
@@ -95,6 +104,7 @@ return [
     ['GET',  '/org/opportunities/{id}/attendance', 'AttendanceController@index'],  // O (owner)
     ['POST', '/org/attendance/{id}',               'AttendanceController@mark'],   // O (owner of registration {id}'s opportunity)
     ['POST', '/org/hours/{id}/verify',             'AttendanceController@verify'], // O (owner), requires attendance = present
+    ['POST', '/org/hours/{id}/confirm',            'AttendanceController@confirm'],
     ['POST', '/org/hours/{id}/reject',             'AttendanceController@reject'], // O (owner)
 
     // ---------------------------------------------------------------
@@ -116,6 +126,7 @@ return [
     // Administrator
     // ---------------------------------------------------------------
     ['GET',  '/admin/dashboard',                'AdminController@dashboard'],        // A
+    ['GET',  '/admin/messages',                 'AdminController@messages'],         // A
     ['GET',  '/admin/users',                    'AdminController@users'],            // A
     ['POST', '/admin/users/{id}/toggle',        'AdminController@toggleUser'],       // A
     ['GET',  '/admin/organizations',            'AdminController@organizations'],    // A

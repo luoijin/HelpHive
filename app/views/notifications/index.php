@@ -1,59 +1,18 @@
 <?php
 declare(strict_types=1);
-
 $notificationsList = $notifications ?? [];
+$unreadCount = count(array_filter($notificationsList, static fn(array $notice): bool => !$notice['is_read']));
 ?>
-<!-- NOTIFICATIONS VIEW -->
-<section id="view-notifications" class="page-view active" style="display: block;">
-  <div class="section-container max-w-700">
-    <div class="details-top-nav" style="justify-content: space-between; align-items: center;">
-      <div>
-        <h2 class="section-title">Notifications</h2>
-        <p class="section-subtitle">Stay informed on registrations, hour verifications, and approvals.</p>
-      </div>
-      <?php if (!empty($notificationsList)): ?>
-        <form action="/notifications/read-all" method="POST" style="margin: 0;">
-          <?= Csrf::field() ?>
-          <button type="submit" class="btn btn-ghost" style="font-size: 13px;">Mark all as read</button>
-        </form>
-      <?php endif; ?>
-    </div>
-
-    <div class="form-card-container" style="margin-top: 24px; padding: 16px;">
-      <?php if (!empty($notificationsList)): ?>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <?php foreach ($notificationsList as $notif): ?>
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: var(--radius-md); background: <?= !empty($notif['is_read']) ? '#ffffff' : '#fef9e7' ?>; border: 1px solid <?= !empty($notif['is_read']) ? 'var(--slate-border)' : 'var(--primary-yellow)' ?>;">
-              <div style="display: flex; align-items: flex-start; gap: 12px;">
-                <div style="padding: 8px; border-radius: var(--radius-full); background: <?= !empty($notif['is_read']) ? 'var(--slate-border)' : 'var(--primary-yellow)' ?>; color: #1b2025;">
-                  <i data-lucide="bell" style="width: 18px; height: 18px;"></i>
-                </div>
-                <div>
-                  <p style="font-size: 14px; font-weight: <?= !empty($notif['is_read']) ? '500' : '700' ?>; margin-bottom: 4px;"><?= e($notif['message']) ?></p>
-                  <span style="font-size: 12px; color: var(--slate-muted);"><?= e(date('M d, Y • g:i A', strtotime($notif['created_at'] ?? 'now'))) ?></span>
-                  <?php if (!empty($notif['link'])): ?>
-                    <a href="<?= e($notif['link']) ?>" style="font-size: 12px; margin-left: 8px; color: var(--primary-green); text-decoration: underline;">View details</a>
-                  <?php endif; ?>
-                </div>
-              </div>
-              <?php if (empty($notif['is_read'])): ?>
-                <form action="/notifications/<?= (int) $notif['id'] ?>/read" method="POST" style="margin: 0;">
-                  <?= Csrf::field() ?>
-                  <button type="submit" class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;" title="Mark as read">
-                    <i data-lucide="check"></i>
-                  </button>
-                </form>
-              <?php endif; ?>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php else: ?>
-        <div style="text-align: center; padding: 48px;">
-          <i data-lucide="bell-off" style="width: 48px; height: 48px; stroke: var(--slate-muted); margin-bottom: 16px;"></i>
-          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">No notifications yet</h3>
-          <p style="color: var(--slate-muted);">You're all caught up! Activity updates will appear here.</p>
-        </div>
-      <?php endif; ?>
+<section id="view-notifications" class="account-page section-container">
+  <header class="account-page-heading"><h1>Notifications</h1><p>Stay updated on your volunteering activities and organization.</p></header>
+  <div class="account-panel notifications-panel">
+    <div class="notifications-toolbar"><div class="application-filters" aria-label="Notification filters"><button type="button" class="active" data-notice-filter="all" aria-pressed="true">All</button><button type="button" data-notice-filter="unread" aria-pressed="false">Unread (<?= $unreadCount ?>)</button></div><?php if ($unreadCount): ?><form action="/notifications/read-all" method="post"><?= Csrf::field() ?><button class="btn btn-outline-profile">Mark all as read</button></form><?php endif; ?></div>
+    <div class="notification-list">
+      <?php foreach ($notificationsList as $notice): ?>
+        <article class="notification-item <?= $notice['is_read'] ? '' : 'unread' ?>" data-notice-read="<?= $notice['is_read'] ? '1' : '0' ?>"><span class="notification-item-icon"><i data-lucide="bell"></i></span><div class="notification-item-body"><p><?= e($notice['message']) ?></p><time datetime="<?= e(date('c', strtotime($notice['created_at']))) ?>"><?= e(date('M j, Y · g:i A', strtotime($notice['created_at']))) ?></time><?php if ($notice['link']): ?><a href="<?= e($notice['link']) ?>">View details</a><?php endif; ?></div><?php if (!$notice['is_read']): ?><form action="/notifications/<?= (int) $notice['id'] ?>/read" method="post"><?= Csrf::field() ?><button type="submit" class="notice-read-btn" title="Mark as read" aria-label="Mark notification as read"><i data-lucide="check"></i></button></form><?php endif; ?></article>
+      <?php endforeach; ?>
+      <div class="account-empty" id="notifications-empty" <?= $notificationsList ? 'hidden' : '' ?>><i data-lucide="bell-off" aria-hidden="true"></i><h2>No notifications yet</h2><p>Updates about your registrations, volunteer hours, and organization will show up here.</p></div>
     </div>
   </div>
 </section>
+<script>document.querySelectorAll('[data-notice-filter]').forEach(button=>button.addEventListener('click',()=>{const unread=button.dataset.noticeFilter==='unread';let visible=0;document.querySelectorAll('.notification-item').forEach(item=>{item.hidden=unread&&item.dataset.noticeRead==='1';if(!item.hidden)visible++});const empty=document.getElementById('notifications-empty');empty.hidden=visible!==0;empty.querySelector('h2').textContent=unread?'No unread notifications':'No notifications yet';document.querySelectorAll('[data-notice-filter]').forEach(tab=>{tab.classList.toggle('active',tab===button);tab.setAttribute('aria-pressed',tab===button?'true':'false')})}));</script>

@@ -26,7 +26,7 @@ final class NotificationController
         $isAdmin = $user['role'] === Auth::ADMIN;
         $notices = (new NotificationModel(Database::connection()))->forUser((int) $user['id']);
         foreach ($notices as $index => $notice) {
-            $notices[$index]['link'] = $this->destination($notice['link'] ?? '', $user['role']);
+            $notices[$index]['link'] = self::destinationForRole($notice['link'] ?? '', $user['role']);
         }
         view($isAdmin ? 'admin/notifications' : 'notifications/index', [
             'title' => 'Notifications',
@@ -55,13 +55,13 @@ final class NotificationController
         redirect($user['role'] === Auth::ADMIN ? '/admin/notifications' : '/notifications');
     }
     /** Only link to detail pages accessible to the current account role. */
-    private function destination(string $link, string $role): ?string
+    public static function destinationForRole(string $link, string $role): ?string
     {
         if ($link === '') {
             return null;
         }
         if ($role === Auth::ADMIN) {
-            return preg_match('~^/admin/(dashboard|users|organizations)(?:[?#][a-zA-Z0-9%=_&.+-]+)?$~D', $link)
+            return preg_match('~^/admin/(dashboard|users|organizations|messages|notifications)(?:[?#][a-zA-Z0-9%=_&.+-]+)?$~D', $link)
                 ? $link : '/admin/dashboard';
         }
         if (preg_match('~^/(?:volunteer/(dashboard|registrations|hours|saved)|opportunities/[0-9]+)$~D', $link)) {

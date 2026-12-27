@@ -11,6 +11,7 @@ final class AdminController
         $userModel = new UserModel(Database::connection());
         $orgModel = new OrganizationModel(Database::connection());
         $hourModel = new HourModel(Database::connection());
+        $contactMessages = (new ContactMessageModel(Database::connection()))->latest(5);
 
         $organizations = $orgModel->all();
         $roles = $userModel->roleCounts();
@@ -53,12 +54,23 @@ final class AdminController
             'organizations' => $organizations,
             'queue' => array_filter($organizations, static fn(array $org): bool => $org['review_status'] === 'pending'),
             'recent' => $userModel->recentSignups(),
+            'contactMessages' => $contactMessages,
             'roles' => $roles,
             'title' => 'Admin Dashboard — HelpHive',
             'stats' => [
                 'users_count' => array_sum($roles),
                 'total_verified_hours' => $hourModel->platformTotalVerified(),
             ],
+        ], 'layouts/admin');
+    }
+
+    /** GET /admin/messages — Contact requests for administrators. */
+    public function messages(): void
+    {
+        Auth::requireRole(Auth::ADMIN);
+        view('admin/messages', [
+            'title' => 'Contact Messages — HelpHive',
+            'messages' => (new ContactMessageModel(Database::connection()))->latest(),
         ], 'layouts/admin');
     }
 

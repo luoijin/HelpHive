@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 $user = Auth::user();
 $defaultName = $user['name'] ?? '';
-$defaultEmail = $user['email'] ?? '';
+$defaultEmail = $user ? ((new UserModel(Database::connection()))->findById((int) $user['id'])['email'] ?? '') : '';
+$old = $_SESSION['contact_old'] ?? [];
+unset($_SESSION['contact_old']);
 ?>
 <!-- CONTACT US VIEW -->
 <div class="contact-page-view">
@@ -39,13 +41,13 @@ $defaultEmail = $user['email'] ?? '';
                 <!-- Name -->
                 <div class="form-group">
                   <label for="contact-name" class="form-field-label">Your Name <span class="text-danger">*</span></label>
-                  <input type="text" id="contact-name" name="name" required class="form-control-unified" placeholder="e.g. Jane Doe" value="<?= e($defaultName) ?>">
+                  <input type="text" id="contact-name" name="name" required maxlength="120" class="form-control-unified" placeholder="e.g. Jane Doe" value="<?= e($old['name'] ?? $defaultName) ?>">
                 </div>
 
                 <!-- Email -->
                 <div class="form-group">
                   <label for="contact-email" class="form-field-label">Email Address <span class="text-danger">*</span></label>
-                  <input type="email" id="contact-email" name="email" required class="form-control-unified" placeholder="jane@example.com" value="<?= e($defaultEmail) ?>">
+                  <input type="email" id="contact-email" name="email" required maxlength="190" class="form-control-unified" placeholder="jane@example.com" value="<?= e($old['email'] ?? $defaultEmail) ?>">
                 </div>
               </div>
 
@@ -53,18 +55,16 @@ $defaultEmail = $user['email'] ?? '';
               <div class="form-group">
                 <label for="contact-subject" class="form-field-label">Subject</label>
                 <select id="contact-subject" name="subject" class="form-control-unified">
-                  <option value="General Inquiry">General Inquiry</option>
-                  <option value="Volunteer Support">Volunteer Support & Hours Claim</option>
-                  <option value="Organization Partnership">Organization Registration & Verification</option>
-                  <option value="Technical Support">Technical Support / Bug Report</option>
-                  <option value="Community Feedback">Feedback & Suggestions</option>
+                  <?php foreach (['General Inquiry' => 'General Inquiry', 'Volunteer Support' => 'Volunteer Support & Hours Claim', 'Organization Partnership' => 'Organization Registration & Verification', 'Technical Support' => 'Technical Support / Bug Report', 'Community Feedback' => 'Feedback & Suggestions'] as $value => $label): ?>
+                    <option value="<?= e($value) ?>" <?= ($old['subject'] ?? 'General Inquiry') === $value ? 'selected' : '' ?>><?= e($label) ?></option>
+                  <?php endforeach; ?>
                 </select>
               </div>
 
               <!-- Message -->
               <div class="form-group">
                 <label for="contact-message" class="form-field-label">Your Message <span class="text-danger">*</span></label>
-                <textarea id="contact-message" name="message" rows="5" required class="form-control-unified" placeholder="Tell us how we can help you..."></textarea>
+                <textarea id="contact-message" name="message" rows="5" required maxlength="5000" class="form-control-unified" placeholder="Tell us how we can help you..."><?= e($old['message'] ?? '') ?></textarea>
               </div>
 
               <!-- Submit Button -->
