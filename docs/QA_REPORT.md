@@ -1,6 +1,6 @@
 # QA report
 
-The approved layout, fonts and theme were preserved. This pass includes the pre-existing working-tree changes and the corrections listed below. Database mutation checks used isolated databases with the `helphive_qa_` prefix. The configured application database was not migrated or seeded.
+The approved layout, fonts and theme were preserved. This pass includes the pre-existing working-tree changes and the corrections listed below. Database mutation checks used isolated databases with the `helphive_qa_` prefix. The configured application database was subsequently backed up and received additive migration 009 without reseeding.
 
 Line references identify the inspected code before corrections. Current functions are named so the checks remain usable after lines move.
 
@@ -68,7 +68,7 @@ Local HTTP and export evidence is retained under `.audit/`, which is excluded fr
 
 The local identity is `luoijin <aloraine.cs@gmail.com>`. Work is on `fix/qa-cleanup`, with `backup/pre-qa` preserving the original HEAD. The original 19 commits all use that identity for author and committer. No attribution trailers or prohibited tool names were found in existing commit messages. A local commit-message guard removes unwanted attribution trailers without altering signing configuration. No history rewrite was required.
 
-No tracked instruction directories or prompt files were found. Local skills and instructions remain on disk, excluded through `.git/info/exclude`. Source text scans are clean. Two existing approved PNGs contain signed origin metadata. Their treatment remains a publishing decision, and their bytes have not been changed.
+No tracked instruction directories or prompt files were found. Local skills and instructions remain on disk, excluded through `.git/info/exclude`. Current tracked source-text and binary scans are clean. Two approved PNGs had nonvisual metadata removed after external backups, with identical dimensions, mode, pixels and retained chunks. Historical image blobs were not rewritten.
 
 ## Limits
 
@@ -77,5 +77,16 @@ No tracked instruction directories or prompt files were found. Local skills and 
 - All protected actions were inspected. Runtime mutation coverage is strongest for registration, hours, cancellation and application details. Every possible combination of account and administrator inputs was not exhaustively exercised.
 - Password reset and social-provider authentication remain unavailable. Full subfolder deployment remains unsupported; use public/ as document root.
 - Existing prototype data and legacy helper functions were reported during inspection and retained. No files, routes, views or functions were deleted from the project.
-- Apply missing database migrations before deploying the new code. The configured application database has not received migration 009 in this QA pass.
-- Final commit/push status is recorded in the delivery response. No merge is authorized until the owner explicitly requests it.
+- Apply missing database migrations before deploying the new code. The configured local application database received migration 009 after backup; existing registration and attendance counts were preserved and integrity checks passed.
+- Final commit/push status is recorded in the delivery response. The owner has explicitly authorized pushing and merging this branch.
+
+## Prepublication verification
+
+- Both original PNGs were copied outside version control and their backup hashes checked before editing. Each is 2172 by 724 in the same truecolor mode. Every decoded pixel was compared and is identical. Chunk lists changed from `IHDR, caBX, IDAT, IEND` to `IHDR, IDAT, IEND`; every retained chunk is byte-identical. Only nonvisual provenance metadata was removed.
+- Tracked source-text, tracked binary, and commit-message scans returned no attribution-pattern matches. This checks current tracked files; existing historical image blobs were not rewritten. No documented course, client, or image-license disclosure requirement was found in the inspected project documentation. External requirements cannot be confirmed from this repository.
+- All 30 existing commits have the same author and committer identity: `luoijin <aloraine.cs@gmail.com>`. The branch comparison with `main` was reviewed. No history rewrite was performed. The owner subsequently authorized publishing and merging the verified branch.
+- The configured local database was backed up with a successful complete dump before applying migration 009. All four existing registrations and all four attendance rows remain; the new details table has zero rows, so historical consent was not invented. All five integrity queries returned zero rows.
+- The actual local runtime is Laragon PHP 8.3.36. Modules `mbstring`, `dom`, and `gd` are enabled. Installed dependency platform checks pass; the live locked-dependency audit reports no vulnerability advisories. PHP 8.1 remains a dependency-resolution target rather than a separately executed runtime.
+- Signed into the local organization account, opened Participation Reports, and clicked Download PDF through the browser. The downloaded one-page PDF was decoded and visually rendered: its two participation rows match the two verified records, John Smith and Maria Santos, each with 3.00 hours. Remote resource loading remains disabled in the exporter.
+- The cancellation regression passed 97 assertions, including mixed verified/unverified participants, exact notification recipients, unchanged totals/reports, rollback, and all five integrity checks. The private registration details suite passed validation, authorization, preserved-input, re-registration, transaction rollback, cascade, and fixture-preservation checks against the isolated QA database. This run reused an already migrated QA database and does not claim a fresh migration-equivalence test.
+- Both QA documents were read and their tool-name scan returned no matches. Prepublication review found uncommitted edits that removed verified guards and regression coverage or restored outdated documentation. Their original contents were saved locally before reconciling them with the verified committed implementation. The image cleanup and current verification results were retained.
