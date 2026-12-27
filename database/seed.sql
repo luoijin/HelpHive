@@ -42,6 +42,9 @@ INSERT INTO registrations (id, opportunity_id, volunteer_id, status, registered_
 (2, 3, 5, 'registered', TIMESTAMP(DATE_ADD(@today, INTERVAL -10 DAY), '10:30:00')),
 (3, 1, 6, 'registered', TIMESTAMP(DATE_ADD(@today, INTERVAL -12 DAY), '11:00:00'));
 
+-- Legacy registrations intentionally have no registration_details row: no consent is fabricated.
+-- New submissions create private details and explicit consent in the registration transaction.
+
 -- Only verified hours count toward the dashboard total.
 INSERT INTO attendance_and_hours (id, registration_id, attendance_status, hours_claimed, hours_verified, verification_status, verified_by, verified_at) VALUES
 (1, 1, 'present', 3.00, 3.00, 'verified', 2, TIMESTAMP(DATE_ADD(@today, INTERVAL -7 DAY), '14:00:00')),

@@ -8,6 +8,14 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('volunteer','organization','admin') NOT NULL DEFAULT 'volunteer',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
+  location VARCHAR(160) NULL,
+  language_preference ENUM('English','Español') NOT NULL DEFAULT 'English',
+  volunteer_interest TINYINT(1) NOT NULL DEFAULT 1,
+  organization_interest TINYINT(1) NOT NULL DEFAULT 0,
+  phone_number VARCHAR(25) NULL,
+  about_me TEXT NULL,
+  cause_interests VARCHAR(255) NULL,
+  skills VARCHAR(255) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_users_role (role)
@@ -21,6 +29,14 @@ CREATE TABLE organizations (
   contact_email VARCHAR(190) NULL,
   location VARCHAR(160) NULL,
   is_approved TINYINT(1) NOT NULL DEFAULT 0,
+  organization_type VARCHAR(80) NULL,
+  cause_areas VARCHAR(255) NULL,
+  street_address VARCHAR(160) NULL,
+  contact_number VARCHAR(25) NULL,
+  website VARCHAR(2048) NULL,
+  contact_person VARCHAR(120) NULL,
+  representative_position VARCHAR(120) NULL,
+  logo_path VARCHAR(255) NULL,
   rejected_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_org_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -31,13 +47,22 @@ CREATE TABLE opportunities (
   organization_id INT UNSIGNED NOT NULL,
   title VARCHAR(180) NOT NULL,
   description TEXT NOT NULL,
+  short_description VARCHAR(500) NULL,
+  tasks TEXT NULL,
   cause_area VARCHAR(80) NOT NULL,
+  cause_areas VARCHAR(255) NULL,
   location VARCHAR(160) NOT NULL,
+  location_type ENUM('On-site','Remote') NOT NULL DEFAULT 'On-site',
   start_at DATETIME NOT NULL,
   end_at DATETIME NOT NULL,
   registration_deadline DATETIME NOT NULL,
   capacity SMALLINT UNSIGNED NOT NULL,
   requirements TEXT NULL,
+  good_for VARCHAR(255) NULL,
+  duration ENUM('One day','A few days','Ongoing') NOT NULL DEFAULT 'One day',
+  skills_needed VARCHAR(255) NULL,
+  additional_instructions TEXT NULL,
+  image_path VARCHAR(255) NULL,
   status ENUM('draft','published','cancelled','completed') NOT NULL DEFAULT 'draft',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -63,12 +88,23 @@ CREATE TABLE registrations (
   INDEX idx_reg_opp_status (opportunity_id, status)
 ) ENGINE=InnoDB;
 
+CREATE TABLE registration_details (
+  registration_id INT UNSIGNED PRIMARY KEY,
+  phone VARCHAR(25) NOT NULL,
+  reason TEXT NULL,
+  notes TEXT NULL,
+  consented_at TIMESTAMP NOT NULL,
+  terms_version VARCHAR(40) NOT NULL,
+  CONSTRAINT fk_registration_details_reg FOREIGN KEY (registration_id) REFERENCES registrations(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE attendance_and_hours (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   registration_id INT UNSIGNED NOT NULL UNIQUE,
   attendance_status ENUM('pending','present','absent','excused') NOT NULL DEFAULT 'pending',
   hours_claimed DECIMAL(5,2) NOT NULL DEFAULT 0.00,
   hours_verified DECIMAL(5,2) NULL,
+  organizer_notes TEXT NULL,
   verification_status ENUM('unverified','pending','verified','rejected') NOT NULL DEFAULT 'unverified',
   verified_by INT UNSIGNED NULL,
   verified_at DATETIME NULL,
@@ -93,6 +129,18 @@ CREATE TABLE notifications (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_notif_user_read (user_id, is_read)
+) ENGINE=InnoDB;
+
+CREATE TABLE contact_messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  subject VARCHAR(80) NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_contact_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_contact_created (created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE saved_opportunities (
