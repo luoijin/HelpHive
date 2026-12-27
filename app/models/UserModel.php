@@ -23,17 +23,53 @@ final class UserModel
         return $row ?: null;
     }
 
-    public function create(string $fullName, string $email, string $passwordHash, string $role = 'volunteer'): int
+    public function updateVolunteerProfile(int $id, string $phone, string $about, array $causes, array $skills): void
+    {
+        $st = $this->db->prepare('UPDATE users SET phone_number = :phone, about_me = :about, cause_interests = :causes, skills = :skills WHERE id = :id AND is_active = 1');
+        $st->execute(['id' => $id, 'phone' => $phone, 'about' => $about,
+            'causes' => json_encode($causes), 'skills' => json_encode($skills)]);
+    }
+
+    /** Change the signed-in account's personal information and interests. */
+    public function updateSettings(int $id, string $name, string $email, string $location, string $language, bool $volunteer, bool $organization): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users SET full_name = :name, email = :email, location = :location,
+             language_preference = :language, volunteer_interest = :volunteer,
+             organization_interest = :organization WHERE id = :id AND is_active = 1'
+        );
+        $statement->execute([
+            'id' => $id, 'name' => $name, 'email' => $email, 'location' => $location,
+            'language' => $language, 'volunteer' => (int) $volunteer, 'organization' => (int) $organization,
+        ]);
+    }
+
+    /** Change the signed-in account's password after reauthentication. */
+    public function updatePassword(int $id, string $hash): void
+    {
+        $statement = $this->db->prepare('UPDATE users SET password_hash = :hash WHERE id = :id AND is_active = 1');
+        $statement->execute(['id' => $id, 'hash' => $hash]);
+    }
+
+    /** Remove the owner's account and rows covered by foreign-key cascades. */
+    public function deleteOwnAccount(int $id): void
+    {
+        $statement = $this->db->prepare("DELETE FROM users WHERE id = :id AND role <> 'admin'");
+        $statement->execute(['id' => $id]);
+    }
+
+    public function create(string $fullName, string $email, string $passwordHash, string $role = 'volunteer', ?string $location = null): int
     {
         $normalized = strtolower(trim($email));
         $st = $this->db->prepare(
-            'INSERT INTO users (full_name, email, password_hash, role) VALUES (:name, :email, :hash, :role)'
+            'INSERT INTO users (full_name, email, password_hash, role, location) VALUES (:name, :email, :hash, :role, :location)'
         );
         $st->execute([
             'name' => trim($fullName),
             'email' => $normalized,
             'hash' => $passwordHash,
             'role' => $role,
+            'location' => $location,
         ]);
         return (int) $this->db->lastInsertId();
     }

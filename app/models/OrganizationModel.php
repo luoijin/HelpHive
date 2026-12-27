@@ -50,20 +50,36 @@ final class OrganizationModel
         return (int) $this->db->lastInsertId();
     }
 
+    /** Persist the additional organization fields for an owned application. */
+    public function updateDetails(int $id, int $ownerId, array $details): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE organizations SET organization_type = :type, cause_areas = :causes,
+             street_address = :street, contact_number = :phone, website = :website,
+             contact_person = :person, representative_position = :position,
+             logo_path = COALESCE(:logo, logo_path)
+             WHERE id = :id AND user_id = :owner'
+        );
+        $statement->execute([
+            'id' => $id, 'owner' => $ownerId, 'type' => $details['type'],
+            'causes' => json_encode($details['causes']), 'street' => $details['street'],
+            'phone' => $details['phone'], 'website' => $details['website'],
+            'person' => $details['person'], 'position' => $details['position'],
+            'logo' => $details['logo'],
+        ]);
+    }
+
     /** Save an owner's profile, returning a revised rejected application to the queue. */
     public function update(int $id, int $ownerId, string $name, string $description, string $contactEmail, string $location): bool
     {
         $st = $this->db->prepare(
             'UPDATE organizations SET name = :name, description = :description, contact_email = :email,
                 location = :location, rejected_at = NULL
-             WHERE id = :id AND user_id = :owner AND (rejected_at IS NULL OR
-                name <> :newName OR NOT (description <=> :newDescription) OR
-                NOT (contact_email <=> :newEmail) OR NOT (location <=> :newLocation))'
+             WHERE id = :id AND user_id = :owner'
         );
         $st->execute([
             'id' => $id, 'owner' => $ownerId, 'name' => $name, 'description' => $description,
-            'email' => $contactEmail, 'location' => $location, 'newName' => $name,
-            'newDescription' => $description, 'newEmail' => $contactEmail, 'newLocation' => $location,
+            'email' => $contactEmail, 'location' => $location,
         ]);
         return $st->rowCount() === 1;
     }
