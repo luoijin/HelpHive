@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Dompdf\Dompdf;
+use Dompdf\Options;
 
 /** Renders a verified-hours report as a PDF download. */
 final class PdfExporter
@@ -21,7 +22,9 @@ final class PdfExporter
         }
         $html .= '</table>';
 
-        $pdf = new Dompdf();
+        $options = new Options();
+        $options->setIsRemoteEnabled(false);
+        $pdf = new Dompdf($options);
         $pdf->loadHtml($html);
         $pdf->setPaper('A4', 'portrait');
         $pdf->render();
