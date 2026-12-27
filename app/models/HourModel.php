@@ -41,7 +41,8 @@ final class HourModel
              FROM attendance_and_hours ah
              JOIN registrations r ON r.id = ah.registration_id
              JOIN opportunities o ON o.id = r.opportunity_id
-             WHERE ah.registration_id = :rid AND o.organization_id = :oid'
+             WHERE ah.registration_id = :rid AND o.organization_id = :oid
+               AND r.status = \'registered\' AND o.start_at <= NOW()'
         );
         $st->execute(['rid' => $registrationId, 'oid' => $organizationId]);
         $row = $st->fetch();
@@ -61,10 +62,11 @@ final class HourModel
              JOIN opportunities o ON o.id = r.opportunity_id
              SET ah.attendance_status = :st
              WHERE ah.registration_id = :rid AND o.organization_id = :oid
+               AND r.status = \'registered\' AND o.start_at <= NOW()
                AND ah.verification_status <> \'verified\''
         );
         $up->execute(['st' => $status, 'rid' => $registrationId, 'oid' => $organizationId]);
-        return true;
+        return $up->rowCount() === 1;
     }
 
     /**
@@ -81,6 +83,7 @@ final class HourModel
                 SET ah.hours_verified = :hv, ah.verification_status = \'verified\',
                     ah.verified_by = :uid, ah.verified_at = NOW()
                 WHERE ah.registration_id = :rid AND o.organization_id = :oid
+                  AND r.status = \'registered\' AND o.start_at <= NOW()
                   AND ah.attendance_status = \'present\'
                   AND ah.verification_status IN (\'unverified\',\'pending\')';
         $st = $this->db->prepare($sql);
@@ -98,6 +101,7 @@ final class HourModel
                 JOIN opportunities o ON o.id = r.opportunity_id
                 SET ah.hours_verified = NULL, ah.verification_status = \'rejected\', ah.verified_at = NULL
                 WHERE ah.registration_id = :rid AND o.organization_id = :oid
+                  AND r.status = \'registered\' AND o.start_at <= NOW()
                   AND ah.verification_status IN (\'unverified\', \'pending\')';
         $st = $this->db->prepare($sql);
         $st->execute(['rid' => $registrationId, 'oid' => $organizationId]);
