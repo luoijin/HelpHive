@@ -4,6 +4,11 @@
 
 Fresh installations include bookmarks. On older databases missing the table apply `database/migrations/001_saved_opportunities.sql`. The composite key prevents duplicates. MySQL already indexes opportunity_id for its foreign key on existing installs. The saved page and bookmark writes are volunteer-only. Administrators access notifications at `/admin/notifications`.
 
+Existing installations also need migrations `004_contact_messages.sql`, `005_account_settings.sql`, and `006_organization_details.sql`. Contact Us requests appear on `/admin/dashboard` and `/admin/messages`. Account Settings is at `/account/settings`. New organization applications collect a JPG or PNG logo, type, cause areas, contact and representative details. Uploaded logos are stored in `public/uploads/organizations`.
+Apply `database/migrations/007_volunteer_profile.sql` on an existing installation for the editable My Profile phone, bio, causes, and skills fields. Fresh installs include these columns in `database/schema.sql`.
+
+Migration 008 adds opportunity descriptions, images and filter metadata. Migration 009 adds private application details and explicit consent without changing existing registrations or inventing historical consent. Apply missing migrations once, in order, before deploying code that reads the new fields. Fresh installations already include them in the schema.
+
 HelpHive is a centralized community volunteering web platform that connects volunteers with local nonprofit organizations. Volunteers browse, register for, and track community service opportunities such as cleanups, donation drives, and outreach programs. Organizations publish opportunities, mark attendance, verify service hours, and export participation reports. Administrators approve organizations and manage accounts.
 
 Project timeline: four Agile Scrum sprints concluding on December 12, 2026.
@@ -271,8 +276,8 @@ The full ERD, column definitions, and state machines are in `docs/ERD.md` and `D
 
 - 404 on every route: confirm `public/.htaccess` exists and `mod_rewrite` is enabled, or use the built-in server command above.
 - Database connection error: check `.env` values and that MySQL is running in Laragon.
-- PDF export fails: run `composer install` and confirm `vendor/autoload.php` exists. See `docs/KNOWN_GAPS.md`, item G-03, for a known argument mismatch in the PDF route.
-- Search shows sample opportunities that are not in the database: the controller and `app.js` include built-in sample data (G-15).
+- PDF export requires `composer install` from the committed lockfile and `vendor/autoload.php`. The dependency resolver targets PHP 8.1. Remote PDF resources are disabled.
+- Search results come from published database opportunities. An empty database displays an empty state (G-15 resolved).
 
 ## Configuration
 
@@ -317,7 +322,7 @@ The seed schedules six open opportunities relative to the import date. Two compl
 
 ### Documentation maintenance
 
-This repository is built with Model Context Protocol (MCP) tooling and multiple agents. To keep everyone synchronized:
+Contributors keep the implementation and documentation synchronized:
 
 1. Update `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_ROUTING.md`, the relevant `docs/FLOW_*.md`, and `CHANGELOG.md` whenever schemas, routes, file structure, or business rules change.
 2. State the exact relative file path for every code change.
@@ -334,6 +339,8 @@ This repository is built with Model Context Protocol (MCP) tooling and multiple 
 | `docs/FLOW_AUTH.md` | Registration, organization registration, login, logout, sessions |
 | `docs/FLOW_VALIDATION.md` | Validation layers, field rules, access decisions |
 | `docs/FLOW_SEARCH.md` | Search and filter behavior |
+| `docs/UI_LAYOUT_NOTES.md` | Public layout and mobile behavior |
+| `tests/ManualTestPlan_UI.md` | Admin, discovery, saved and form checks |
 | `docs/FLOW_REGISTRATION_AND_HOURS.md` | Registration, attendance, hour verification, reports |
 | `docs/FLOW_ORGANIZATION_AND_ADMIN.md` | Organization lifecycle, opportunity lifecycle, admin actions |
 | `docs/KNOWN_GAPS.md` | Differences between intended and current behavior, with fixes |

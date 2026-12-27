@@ -2,6 +2,8 @@
 
 Saved opportunities link a volunteer to an opportunity by composite primary key. The opportunity index supports reverse lookups. Losing published status retains the row, while deleting the parent account or opportunity cascades.
 
+The `contact_messages` table holds submitted contact requests and has a nullable `user_id` foreign key with `ON DELETE SET NULL`. Organization detail fields and account preferences are stored on their parent rows. The logo path points to a validated upload under `public/uploads/organizations`.
+
 Source of truth for the DDL is `database/schema.sql`. Column-level detail is in `DATABASE_SCHEMA.md`.
 
 ## 1. ERD with attributes
@@ -62,6 +64,14 @@ erDiagram
         datetime verified_at
         timestamp updated_at
     }
+    registration_details {
+        int registration_id PK, FK
+        varchar phone
+        text reason
+        text notes
+        timestamp consented_at
+        varchar terms_version
+    }
     notifications {
         int id PK
         int user_id FK
@@ -82,6 +92,7 @@ erDiagram
     opportunities ||--o{ registrations : receives
     users ||--o{ registrations : "makes (volunteer_id)"
     registrations ||--o| attendance_and_hours : tracks
+    registrations ||--o| registration_details : "private application"
     users ||--o{ attendance_and_hours : "verifies (verified_by)"
     users ||--o{ notifications : receives
     users ||--o{ saved_opportunities : bookmarks
@@ -135,7 +146,7 @@ Only `published` opportunities appear in search and accept registrations.
 stateDiagram-v2
     [*] --> registered : register (capacity, deadline, uniqueness checks pass)
     registered --> cancelled : volunteer cancels
-    cancelled --> registered : re-register (planned, see gaps)
+    cancelled --> registered : re-register with current details and consent
     [*] --> waitlisted : planned, not implemented
 ```
 
@@ -163,12 +174,11 @@ stateDiagram-v2
     pending --> verified : organization verifies (attendance = present)
     unverified --> verified : organization verifies (attendance = present)
     pending --> rejected : organization rejects
-    unverified --> rejected : organization rejects (no state guard)
-    verified --> rejected : organization rejects (no state guard, see gaps)
+    unverified --> rejected : organization rejects
     rejected --> pending : volunteer claims again
 ```
 
-A `verified` row counts toward official totals. `HourModel::reject` has no guard on the current state, so a verified row can currently be moved to `rejected`; this is recorded in `docs/KNOWN_GAPS.md`.
+A `verified` row on an active registration counts toward official totals. Rejection and attendance edits cannot alter verified records. Event cancellation preserves certified registrations and cancels only the remaining active registrations.
 
 Invariant (`chk_ah_verified`): `hours_verified` and `verified_at` are set if and only if `verification_status = 'verified'`. Official totals and reports read only `verified` rows.
 
@@ -181,4 +191,4 @@ Invariant (`chk_ah_verified`): `hours_verified` and `verified_at` are set if and
 | opportunities | `OrgOpportunityController` | `OpportunityController` (search, detail), `RegistrationModel`, `HourModel` (joins) |
 | registrations | `RegistrationController` | `VolunteerController`, `OpportunityModel::registrationsWithAttendance` |
 | attendance_and_hours | `RegistrationModel::register` (insert), `HourModel` (claim, mark, verify, reject) | `HourModel` totals and reports, volunteer hours page, attendance page |
-| notifications | `NotificationModel::notify` (no caller yet) | `NotificationController` |
+| notifications | Registration, cancellation, attendance, verification and organization review actions | `NotificationController` |

@@ -66,7 +66,7 @@ flowchart TD
     D2 --> E
 ```
 
-A cancelled registration keeps its row. Because of `UNIQUE(opportunity_id, volunteer_id)`, registering again for the same opportunity currently returns `duplicate` (see `docs/KNOWN_GAPS.md`).
+A cancelled registration keeps its row. Re-registering reactivates that row, resets attendance and unverified hours, and updates its private application details and consent in the same transaction. An active registration returns `duplicate`, including when capacity is full.
 
 ## 4. Volunteer pages and the numbers they show
 
@@ -75,7 +75,7 @@ A cancelled registration keeps its row. Because of `UNIQUE(opportunity_id, volun
 | Dashboard | `/volunteer/dashboard` | Verified total, pending total, number of registrations |
 | My Applications | `/volunteer/registrations` | All registrations with opportunity and organization details |
 | Service Hours | `/volunteer/hours` | Verified total, pending total, history of `registered` records with attendance and verification state |
-| Saved | `/volunteer/saved` | Placeholder; always empty list |
+| Saved | `/volunteer/saved` | Private persisted bookmarks for volunteers; withdrawn opportunities are redacted |
 
 The two totals are separate queries:
 
@@ -95,9 +95,9 @@ flowchart TD
     B -- "Yes" --> C["List registrations with attendance and hours<br/>(LEFT JOIN attendance_and_hours)"]
     C --> D(["Organization chooses a status<br/>POST /org/attendance/{registrationId}"])
     D --> E{"status in<br/>present, absent, excused, pending?"}
-    E -- "No" --> E1["Coerced to present"]
+    E -- "No" --> E1["Validation error; no update"]
     E -- "Yes" --> F["UPDATE attendance_and_hours<br/>JOIN opportunities<br/>WHERE registration_id = ? AND organization_id = ?"]
-    E1 --> F
+    E1 --> G
     F --> G["Flash success, redirect back"]
 ```
 
@@ -130,9 +130,9 @@ Rules:
 
 | Action | Who | Preconditions | Result |
 |---|---|---|---|
-| Claim hours | Volunteer, own record | hours greater than 0 and at most 24; state `unverified`, `pending`, or `rejected` | `hours_claimed` set; state `pending` |
-| Verify | Organization that owns the opportunity | attendance `present`; state `unverified` or `pending`; hours greater than 0 | `hours_verified`, `verified_by`, `verified_at` set; state `verified` |
-| Reject | Organization that owns the opportunity | none enforced on state | `hours_verified` cleared; state `rejected` |
+| Claim hours | Volunteer or organization, own record | Active registration; event started; not absent; 0.5 to 24 hours; state `unverified`, `pending`, or `rejected` | `hours_claimed` set; state `pending` |
+| Verify | Organization that owns the opportunity | Active registration; event started; attendance `present`; state `unverified` or `pending`; 0.01 to 24 hours with at most two decimal places | `hours_verified`, `verified_by`, `verified_at` set; state `verified` |
+| Reject | Organization that owns the opportunity | State `unverified` or `pending` | `hours_verified` cleared; state `rejected` |
 
 ## 7. Reports and exports (organization)
 
@@ -164,4 +164,4 @@ flowchart LR
     T --> P["NotificationController<br/>GET /notifications<br/>mark read / mark all read"]
 ```
 
-Dotted arrows mean planned: `notify()` exists but no controller calls it yet, so the notifications page has nothing to show until events are wired in. Suggested events and recipients are in `docs/KNOWN_GAPS.md`.
+Registration, cancellation, attendance, verification and review actions notify the affected account. Notifications are private to their recipient. Organization cancellation notifies only volunteers whose registrations were cancelled, preserving certified participation. Private application details are excluded from notification content.

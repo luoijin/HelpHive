@@ -2,9 +2,16 @@
 
 The administrator layout owns navigation, role metrics, review confirmations, the weekly activity panel and the admin inbox. Volunteers own bookmark rows. Server-rendered cards and detail state initialize the client. Only confirmed responses can remove saved items. Public discovery excludes withdrawn listings while saved results keep an unavailable entry.
 
+The contact form writes validated messages to `contact_messages`; administrators read the newest messages on the dashboard or the full `/admin/messages` page. Account settings update the authenticated owner in `users`, verify the current password for credential changes and account deletion, and export account details. Organization registration stores its structured fields on `organizations`, and `OrgLogo` validates JPG or PNG uploads before storing a relative path.
+
 Status snapshot: codebase as of 2026-11-13 (Sprint 3). This document describes what the code does today. Where the implementation differs from the intended design, the difference is recorded in `docs/KNOWN_GAPS.md`.
 
 ## 1. Purpose and scope
+
+Registration writes its private application and server-controlled consent in a one-to-one `registration_details` row inside the enrollment transaction. A failure rolls back enrollment, hours and details together. The same row is updated on re-registration. Only the submitting account and hosting organization can read it through private page queries. General registration exports, notifications and public listings exclude it.
+
+Opportunity edits share enrollment's opportunity lock and recheck active registrations. Cancellation retains verified registrations and their hours, cancelling and notifying only other active participants. All attendance, verification and rejection routes enforce current registration state and event timing.
+
 
 HelpHive is a community volunteering web platform. Volunteers browse, register for, and track service opportunities. Organizations publish opportunities, mark attendance, and verify service hours. Administrators approve organizations and manage accounts.
 
@@ -158,7 +165,7 @@ The session user is re-verified against the database in real time during `Auth::
 - `layouts/main.php` composes `header.php`, the page content, `footer.php`, and `modals.php` (login and sign-up modals, role dropdown).
 - Views receive data only through `view('path', $data)`; `render()` includes partials without a layout.
 - `app.js` owns client behaviour: modal handling, the role selector, location and distance dropdowns, filter chips, the "Reset All Filters" control, URL query sync, toast messages, and bookmark state.
-- Search is a hybrid of server and client filtering; see `docs/FLOW_SEARCH.md`.
+- Search submits keyword, location and dates to paginated SQL results. Existing chips filter the displayed page; see `docs/FLOW_SEARCH.md`.
 - Bookmarks ("Saved") are persisted in the `saved_opportunities` database table and synced with client state.
 
 ## 9. Repository layout (current)

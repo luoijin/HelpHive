@@ -30,3 +30,13 @@ Use a separate volunteer account with no registrations and a second browser sess
 23. Replay the same activation form. Expect the account to retain the requested state. Attempt self-deactivation as admin and expect a refusal.
 24. Submit an admin decision without CSRF, then submit with a volunteer session and a valid token. Expect 419 and 403 respectively. Neither request should change the application.
 25. Cancel the decision dialog, then check that no POST occurred. Confirm a decision and check the submitted action, one redirect and visible feedback.
+# QA regression checks
+
+- For a future activity, POST attendance and verification with valid organizer credentials and CSRF. Neither action may change attendance or verified hours. Repeat with a cancelled registration and with another organization's registration.
+- Open an opportunity edit, then register another volunteer before submitting a smaller capacity. The edit must fail if its capacity is below the current active registration count. Reverting to draft must fail once a registration exists.
+- Fill a one-slot activity, then retry the same volunteer. Expect the duplicate-registration response rather than a capacity error. A different volunteer must still be blocked by capacity.
+- Reject an organization application, correct only its website, and resubmit its otherwise valid profile. It must return to the pending queue.
+- Sign up with a distinctive city and inspect Account Settings and the account export. Both must retain the supplied location.
+- Submit a registration and confirm the activity title appears in the success card with a confirmed state. The same registration must appear in My Applications.
+- Save a Remote opportunity with an uploaded image and a short description. Its Saved card must retain those fields. Withdraw the opportunity and verify private details are withheld.
+- Search for a word present only in an opportunity's short description, then change a page filter that still matches. The result must stay visible.

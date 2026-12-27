@@ -9,7 +9,7 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 - All `POST` routes require a valid CSRF token (`Csrf::verify()` in `public/index.php`, field name `csrf`). Failure returns 419.
 - Authentication and role checks are enforced inside each controller action with `Auth::requireLogin()` or `Auth::requireRole()`. The access column below documents that enforcement; it is not performed by the router.
 - Access legend: G = guest, V = volunteer, O = organization, A = administrator, AUTH = any authenticated user, (owner) = also checked against record ownership.
-- Failure responses: guest on a protected route redirects to `/login`; wrong role returns 403; unknown route returns 404.
+- Failure responses: guest on a protected route redirects to `/?modal=login`; wrong role returns 403; unknown route returns 404.
 
 ## Meaning of `{id}` per route
 
@@ -34,6 +34,16 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 | GET | `/login` | `AuthController@showLogin` | G |
 | POST | `/login` | `AuthController@login` | G |
 | POST | `/logout` | `AuthController@logout` | AUTH |
+| GET | `/terms` | `HomeController@terms` | G |
+| GET | `/privacy` | `HomeController@privacy` | G |
+| POST | `/contact` | `HomeController@submitContact` | G |
+| GET | `/account/settings` | `AccountController@index` | AUTH |
+| GET | `/profile` | `AccountController@showProfile` | AUTH |
+| POST | `/profile` | `AccountController@updateProfile` | AUTH |
+| POST | `/account/settings/profile` | `AccountController@profile` | AUTH |
+| POST | `/account/settings/password` | `AccountController@password` | AUTH |
+| GET | `/account/settings/export` | `AccountController@export` | AUTH |
+| POST | `/account/settings/delete` | `AccountController@delete` | AUTH |
 
 ## Opportunity discovery
 
@@ -86,6 +96,7 @@ Generated from `config/routes.php` (snapshot 2026-11-13). If the route table cha
 |---|---|---|---|
 | GET | `/notifications` | `NotificationController@index` | AUTH |
 | GET | `/admin/notifications` | `NotificationController@adminInbox` | A |
+| GET | `/admin/messages` | `AdminController@messages` | A |
 | POST | `/notifications/{id}/read` | `NotificationController@read` | AUTH (owner) |
 | POST | `/notifications/read-all` | `NotificationController@readAll` | AUTH |
 
@@ -131,8 +142,16 @@ Admin actions require the administrator role and a POST CSRF token. Account form
 
 ## Notes
 
+- The current full 63-action access inventory is in `docs/QA_ACCESS.md`, including account/profile, legal, contact messages and admin notifications routes.
+- `POST /opportunities/{id}/register` validates `phone`, `reason`, `notes`, `agree_attendance` and `agree_guidelines`. Invalid details render the existing form with HTTP 422, preserved input and field errors. Identity, consent time and terms version are determined by the server. Only a published opportunity can reach the form.
+- Private application details appear only on the submitter's applications page and the hosting organization's attendance page. No public or export endpoint exposes them.
+- `POST /org/hours/{id}/confirm` combines attendance and verification for an owned, active registration after its activity starts. Legacy attendance, verification and rejection routes enforce the same state and timing checks.
+- Report filters accept `period`, `opportunity`, `from` and `to`. CSV and PDF use the same verified-only query, including the selected filters.
+
 - `GET /register?role=organization` and `GET /org/register` are equivalent; both call `AuthController::showRegister`.
 - `POST /org/register` sets `role = organization` and then runs the same `register()` method as `POST /register`.
 - `/volunteer/saved` renders bookmarked opportunities persisted in the `saved_opportunities` database table (G-17).
+- `GET /opportunities` accepts `keyword`, `location`, `cause`, `date_from`, `date_to`, `include_closed`, and `page`. The controller validates dates and the model returns six published rows per page. Existing browser chips filter the displayed page.
+- Bookmark POST requests require a volunteer session and CSRF. JSON clients receive the persisted `saved` state and account count. Failed saves return an error without changing saved rows.
 - The view `opportunities/register` is rendered by `GET /opportunities/{id}/register` (G-20).
-- Users with the `organization` role hold dual capacity and can access `/volunteer/*` routes as well as save and register for community opportunities outside their own organization (G-19).
+- Organization accounts may use the existing registration and hours routes where permitted. Saved opportunities and bookmark writes require the volunteer role.

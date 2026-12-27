@@ -2,6 +2,8 @@
 
 Covers volunteer registration, organization registration, login, logout, and session handling. Implemented in `app/controllers/AuthController.php`, `app/utils/Auth.php`, `app/models/UserModel.php`, and `app/models/OrganizationModel.php`.
 
+The organization form now stores type, cause areas, address, phone, website and representative fields on `organizations`. Its required JPG or PNG logo is validated by `OrgLogo` and discarded on transaction failure. The existing role change and duplicate checks remain inside the registration transaction. Account settings have separate authenticated routes for profile, password, export and account deletion.
+
 ## 1. Overview: who can do what
 
 ```mermaid
@@ -24,14 +26,14 @@ There is no public administrator registration. Administrator accounts are create
 
 ## 2. Volunteer registration (`POST /register`)
 
-Volunteer registration is modal-based (`#signup-modal`). Standalone auth pages are removed. The "I want to join as" selector sends `role`. Any value other than `volunteer` or `organization` is coerced to `volunteer`. The volunteer path runs when `role = volunteer`.
+Volunteer registration uses `#signup-modal`; `GET /register` opens it through a redirect. The modal submits a hidden `role=volunteer`, not a visible role selector. The controller accepts `volunteer` or `organization` and coerces other values to `volunteer`; organization registration is a separate authenticated step.
 
 ```mermaid
 flowchart TD
-    A(["Submit sign-up modal<br/>first_name, last_name, email, password, confirm, return_to, csrf"]) --> B{"CSRF token valid?"}
+    A(["Submit sign-up modal<br/>names, email, location, password,<br/>password_confirmation, return_to, csrf"]) --> B{"CSRF token valid?"}
     B -- "No" --> B1["419 Invalid CSRF token"]
     B -- "Yes" --> C["trim names and email"]
-    C --> D{"valid email<br/>AND full name<br/>AND password >= 8 with letters & digits<br/>AND confirmation matches?"}
+    C --> D{"valid email, names and location<br/>AND password >= 8 with letters and digits<br/>AND confirmation matches?"}
     D -- "No" --> D1["Flash error<br/>redirect return_to?modal=signup"]
     D -- "Yes" --> E{"UserModel::findByEmail<br/>already exists?"}
     E -- "Yes" --> E1["Flash error<br/>redirect return_to?modal=login"]
@@ -46,14 +48,15 @@ Rules applied:
 
 | Field | Rule |
 |---|---|
-| `first_name` + `last_name` | Joined and trimmed; must not be empty |
+| `first_name` + `last_name` | Both required; joined and trimmed; full name at most 120 characters |
 | `email` | Trimmed, lowercased, and validated with `filter_var(..., FILTER_VALIDATE_EMAIL)`; must be unique (checked in code and by the `UNIQUE` index) |
-| `password` | Minimum 8 characters containing both letters and numbers; must match `password_confirmation`; stored only as a bcrypt hash |
+| `location` | Required, trimmed, at most 160 characters; passed to `UserModel::create` |
+| `password` | Minimum 8 characters containing both letters and numbers; must match `password_confirmation`; hashed with `PASSWORD_DEFAULT` |
 | `role` | Forced to `volunteer` for this path; the client cannot create an admin |
 
 ## 3. Organization registration (`POST /org/register`)
 
-Organization registration is a second step for an account that already exists. It requires a logged-in user.
+Organization registration is a second step for an account that already exists. Submission requires a volunteer or organization session. Creating the organization additionally requires an active volunteer account with no registration history, checked while the account and history are locked in a transaction. Even cancelled registrations prevent onboarding on that account. An existing organization redirects to its dashboard.
 
 ```mermaid
 flowchart TD
@@ -65,24 +68,26 @@ flowchart TD
     D --> E(["Submit organization form<br/>POST /org/register, csrf"])
     E --> F{"CSRF valid?"}
     F -- "No" --> F1["419"]
-    F -- "Yes" --> G{"Session user present?"}
-    G -- "No" --> G1["Flash error<br/>redirect /login"]
-    G -- "Yes" --> H{"organization_name, location,<br/>description all non-empty?"}
-    H -- "No" --> H1["Flash error<br/>redirect /register?role=organization"]
+    F -- "Yes" --> G{"Volunteer or organization session?"}
+    G -- "No" --> G1["Guest: /?modal=login<br/>Other role: 403"]
+    G -- "Yes" --> H{"Required profile, contact,<br/>cause and representative fields valid?"}
+    H -- "No" --> H1["Flash error<br/>redirect /org/register"]
     H -- "Yes" --> I{"findByUserId<br/>already exists?"}
     I -- "Yes" --> I1["Flash info<br/>redirect /org/dashboard"]
-    I -- "No" --> J["Build description:<br/>[Type: ...] [Cause: ...] text"]
-    J --> K["OrganizationModel::create<br/>is_approved = 0"]
-    K --> L["UserModel::updateRole -> organization"]
+    I -- "No" --> J["Validate logo and start transaction"]
+    J --> Eligible{"Active volunteer with no registrations?"}
+    Eligible -- "No" --> Stop["Rollback; flash error; redirect /"]
+    Eligible -- "Yes" --> K["Create organization and store detail fields<br/>is_approved = 0"]
+    K --> L["Set role to organization and commit"]
     L --> M["Refresh session user"]
     M --> N["Flash success: awaiting administrator approval<br/>redirect /org/dashboard"]
 ```
 
 Effects to be aware of:
 
-- The user's role changes from `volunteer` to `organization` immediately, before approval. From that moment the user can open `/org/*` pages and can no longer use volunteer-only actions, because `requireRole(volunteer)` rejects them.
-- `organization_type` and `cause_area` are not separate columns; they are prepended to `organizations.description` as `[Type: ...]` and `[Cause: ...]`.
-- Approval state lives in `organizations.is_approved` (0 until an administrator approves).
+- The role changes to `organization` before approval. Organization accounts can use the volunteer dashboard, registrations and hours, and register outside their own organization. Saved opportunities and bookmark writes remain volunteer-only.
+- Organization type and cause areas are stored in dedicated `organization_type` and `cause_areas` fields; they are not prepended to the description.
+- Approval uses `organizations.is_approved`; `rejected_at` distinguishes a rejected application from one awaiting review. Rejection and withdrawal of approval retain the organization role and profile access.
 
 ## 4. Login (`POST /login`)
 
@@ -137,9 +142,9 @@ sequenceDiagram
     C->>S: set user = id, name, role
     C-->>B: Set-Cookie (HttpOnly, SameSite=Lax) + redirect
     B->>C: GET /volunteer/dashboard (cookie)
-    C->>S: read user
+    C->>S: Auth::boot rechecks active state, role and name against database
     alt no user
-        C-->>B: redirect /login
+        C-->>B: redirect /?modal=login
     else role not allowed
         C-->>B: 403 Forbidden
     else allowed
@@ -156,7 +161,7 @@ sequenceDiagram
 | `Auth::checkSessionUser()` | Re-reads user row from database; immediately logs out deactivated users (`is_active = 0`) and synchronizes role and name updates (G-23) |
 | `Auth::login($user)` | Regenerates the session id and stores `id`, `name`, `role` |
 | `Auth::user()` / `Auth::id()` | Read the session user |
-| `Auth::requireLogin()` | Re-verifies user and redirects guests or deactivated users to `/login` |
+| `Auth::requireLogin()` | Reads the session already checked during boot and redirects guests to `/?modal=login` |
 | `Auth::requireRole(...$roles)` | Calls `requireLogin`, then returns 403 if the role is not in the list |
 | `Auth::logout()` | Clears and destroys the session |
 
@@ -165,5 +170,5 @@ sequenceDiagram
 | Role | Can register via | Lands on after login | Typical area |
 |---|---|---|---|
 | Volunteer | Sign Up modal | `/volunteer/dashboard` (or return page) | `/volunteer/*`, `/opportunities`, `/notifications` |
-| Organization | `/org/register` after logging in | `/org/dashboard` | `/org/*`, `/notifications` |
+| Organization | `/org/register` from an eligible active volunteer account | `/org/dashboard` | `/org/*`, volunteer dashboard/registrations/hours, `/notifications`; no Saved access |
 | Admin | database only | `/admin/dashboard` | `/admin/*`, `/notifications` |

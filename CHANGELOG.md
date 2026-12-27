@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### QA corrections
+- Guarded all attendance, verification and rejection writes against future events and cancelled registrations.
+- Made opportunity capacity and draft edits check current registrations under the same transaction lock used for enrollment.
+- Preserved certified participation during event cancellation and notified only volunteers whose registrations were cancelled.
+- Persisted signup location and returned corrected rejected applications to the pending queue.
+- Added private application details and explicit versioned consent in migration 009, saved atomically during registration and re-registration.
+- Restored PDF exports with a PHP 8.1-compatible dependency lockfile and disabled remote PDF resources.
+- Corrected confirmation status/title, saved card metadata, short-description filtering, legal links, keyboard city selection and accessible control names.
+- Rejected malformed authentication fields and unsafe return paths, and suppressed PHP error display outside local mode.
+
+### Account, contact and legal pages
+- Added administrator contact messages, persistent Contact Us submissions, account settings actions, organization detail fields and logo upload, Terms and Privacy pages.
+- Updated public header navigation, account sidebar and the admin's monochrome controls with colored status labels.
+- Applied local MySQL migrations 004 through 006 and checked the new routes and disposable account flows.
+
+### Phase B — Public discovery layout
+- Added prominent keyword and location search on home, a responsive results search bar and collapsible filters, scannable server-rendered cards, and a reachable detail action.
+- Kept the approved HelpHive visual theme. Public search now validates dates and uses database pagination. Browser-only chips filter the displayed page.
+
+### Phase D — Reference audit
+- The reference repository and user-provided screenshots informed organization registration and account settings. A full page-by-page parity audit remains pending the other live reference pages.
+
 ### Phase C — Saved opportunities
 - Saved rows now survive reload and login, with volunteer-only controls, account-specific counts, error rollback and retained closed entries.
 

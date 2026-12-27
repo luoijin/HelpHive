@@ -2,7 +2,16 @@
 
 The saved_opportunities primary key covers user_id then opportunity_id. An opportunity_id index supports reverse lookups. The volunteer is the owner of every write. Existing schemas with both cascading foreign keys already have an index on opportunity_id.
 
+Account settings add `users.location`, `language_preference`, `volunteer_interest`, and `organization_interest`. My Profile adds `phone_number`, `about_me`, `cause_interests`, and `skills`. The `organizations` table stores type, cause areas as JSON text, street address, contact details, representative, and a relative logo path. `contact_messages` stores Contact Us submissions for the administrator dashboard. Apply migrations 004 through 007 in numeric order on an existing database.
+
 ## Overview
+
+Migration 008 adds opportunity short descriptions, tasks, multiple causes, location type, volunteer groups, duration, skills, instructions and image paths. It also adds organizer notes to attendance records.
+
+Migration 009 adds `registration_details`, with `registration_id` as its primary key and a cascading foreign key to `registrations.id`. Its private fields are `phone VARCHAR(25)`, nullable `reason TEXT` and `notes TEXT`, `consented_at TIMESTAMP`, and `terms_version VARCHAR(40)`. New registrations write details and server-controlled consent in their existing transaction. Re-registration updates the same row. Legacy registrations may have no details row. No consent is inferred from old records. Public queries, notification messages and exports exclude these fields.
+
+Fresh schema includes all migrations. Upgrade an existing database using only missing migrations in order. Do not replay ALTER statements against the cumulative fresh schema.
+
 HelpHive uses MySQL 8 (InnoDB engine) with `utf8mb4` character set and `utf8mb4_unicode_ci` collation.
 All queries interact via PHP PDO using prepared statements with `PDO::ATTR_EMULATE_PREPARES => false`.
 
@@ -40,6 +49,10 @@ Core user identity for all platform roles: Volunteers, Organizations, Administra
 | `password_hash` | VARCHAR(255) | NOT NULL | Bcrypt hash (`PASSWORD_DEFAULT`) |
 | `role` | ENUM | NOT NULL, DEFAULT 'volunteer' | `'volunteer'`, `'organization'`, `'admin'` |
 | `is_active` | TINYINT(1) | NOT NULL, DEFAULT 1 | 1 = active, 0 = disabled |
+| `phone_number` | VARCHAR(25) | NULL | Volunteer contact number |
+| `about_me` | TEXT | NULL | Volunteer biography |
+| `cause_interests` | VARCHAR(255) | NULL | JSON array of selected causes |
+| `skills` | VARCHAR(255) | NULL | JSON array of selected skills |
 | `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Account creation time |
 | `updated_at` | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Last profile update |
 
@@ -195,11 +208,11 @@ Bookmarked volunteer opportunities.
 
 Loads one administrator, three organization accounts with approved organizations (Blue Shores Initiative, Green Shift Media, Paws & Care Foundation), two volunteers, sample opportunities, and sample registrations, attendance and hour records, and sample notifications matching the Figma scenarios. Re-run `schema.sql` before reloading the seed to avoid duplicate key errors.
 
-## Planned schema changes (not in `schema.sql` yet)
+## Planned schema changes
 
 | Change | Reason | Gap ID | Status |
 |---|---|---|---|
 | `saved_opportunities (user_id, opportunity_id, created_at)`, composite PK, FKs to `users` and `opportunities` | Persist bookmarks | G-17 | Implemented |
 | `opportunities.location_type`, `duration`, `skills` (or removal of those filters) | Back the client-only search filters | G-14 | Planned |
-| `organizations.organization_type`, `cause_area` | Currently packed into `description` as `[Type: ...] [Cause: ...]` | see `docs/FLOW_AUTH.md` | Planned |
+| `organizations.organization_type`, `cause_areas`, contact and logo fields | Structured registration details in `schema.sql` and migration 006 | see `docs/FLOW_AUTH.md` | Implemented |
 | Optional `hour_audit_log` | Record who changed attendance or revoked verified hours | G-05, G-06 | Planned |

@@ -6,19 +6,22 @@ Covers the organization lifecycle (onboarding, approval, publishing opportunitie
 
 ```mermaid
 flowchart TD
-    A(["Registered volunteer account"]) --> B["Submits organization form<br/>POST /org/register"]
+    A(["Active volunteer account<br/>with no registration history"]) --> B["Submits validated organization form and logo<br/>POST /org/register"]
     B --> C["organizations row created<br/>is_approved = 0<br/>users.role = organization"]
     C --> D["Admin reviews<br/>/admin/organizations"]
     D --> E{"Decision"}
     E -- "Approve" --> F["is_approved = 1"]
     E -- "Reject" --> G["is_approved = 0, rejected_at set"]
-    F --> H["Organization publishes opportunities"]
-    G -->|Owner corrects profile| C
+    F --> H["Organization may publish opportunities"]
+    F -->|Withdraw approval| G
+    G -->|Save valid profile at /org/profile| Pending["rejected_at cleared; awaiting review<br/>role remains organization"]
+    Pending --> D
+    G -->|Approve from current review| F
 ```
 
-Pending and rejected organizations can save drafts. Publishing requires approval. Withdrawing approval keeps existing registrations and the owner role. It hides the listings from public search and blocks new registrations until reapproval. A changed rejected application submitted at `/org/profile` returns to pending.
+Pending and rejected organizations can save drafts. Publishing requires approval. Withdrawing approval keeps existing registrations and the owner role. It hides the listings from public search and blocks new registrations until reapproval. Saving a valid rejected profile at `/org/profile` clears `rejected_at` and returns it to pending; the update does not require a change to the profile text.
 
-The approval queue shows the organization profile and owner. Approval requires an active organization account and a complete profile. Each decision includes the displayed status and a fingerprint of the profile. The server locks the application and account, checks the submitted details, and sends the owner one notification after a successful change.
+The approval queue shows the organization profile and owner. Approval requires an active organization account plus a non-empty name, description and location and valid contact email. Each decision includes the displayed status and a fingerprint of name, description, location, contact email and rejection date. The server locks the application and account and rejects stale or repeated decisions. A successful decision attempts one owner notification through `Notify::send`; notification failure is logged without reversing the decision.
 
 ## 2. Organization dashboard and profile
 
@@ -26,7 +29,9 @@ The approval queue shows the organization profile and owner. Approval requires a
 |---|---|---|
 | `GET /org/dashboard` | `OrgDashboardController@index` | Organization record, opportunity count, verified hours total (`verifiedTotalForOrg`) |
 | `GET /org/profile` | `OrgProfileController@edit` | Shows the organization form (reuses `org/register` view) |
-| `POST /org/profile` | `OrgProfileController@update` | Updates name, description, contact email, location of the organization owned by the session user |
+| `POST /org/profile` | `OrgProfileController@update` | Updates owned name, description, type, cause areas, address, contact, representative, and optional logo |
+
+New applications require a JPG or PNG logo, one or more allowed cause areas, organization type, street address, contact phone, website and representative. The upload is validated by MIME type and image decoding, limited to 2 MB, and removed if the database transaction fails.
 
 
 ## 3. Opportunity lifecycle
@@ -35,53 +40,59 @@ The approval queue shows the organization profile and owner. Approval requires a
 flowchart TD
     A(["GET /org/opportunities/create"]) --> B["Fill form: title, description, cause area, location,<br/>start, end, registration deadline, capacity, requirements, status"]
     B --> C(["POST /org/opportunities/create"])
-    C --> D["OrgOpportunityController::store<br/>orgId from session user<br/>trim fields, apply defaults"]
-    D --> E["OpportunityModel::create"]
-    E --> F{"DB constraints pass?<br/>capacity > 0, end > start,<br/>deadline <= start, valid status"}
-    F -- "No" --> F1["PDOException (no friendly handling yet)"]
-    F -- "Yes" --> G{"status"}
+    C --> D["OrgOpportunityController::store<br/>orgId from session; validate with OpportunityValidator"]
+    D --> Valid{"Fields, dates, capacity and status valid?"}
+    Valid -- "No" --> F1["Flash error and return to form"]
+    Valid -- "Yes" --> E["Validate optional image; create opportunity<br/>Unapproved organization forced to draft"]
+    E --> G{"Saved status"}
     G -- "draft" --> H["Saved as draft<br/>not visible to volunteers"]
     G -- "published" --> I["Visible in search<br/>accepts registrations"]
     H --> J["Edit"]
     I --> J
-    J --> K["POST /org/opportunities/{id}/edit<br/>UPDATE ... WHERE id AND organization_id"]
-    H --> L["POST /publish -> status = published"]
+    J --> K["POST /org/opportunities/{id}/edit<br/>Lock owned opportunity; recount registrations;<br/>validate capacity and draft transition; update"]
+    H --> L["POST /publish<br/>Owned draft, approved organization,<br/>open deadline required"]
+    L --> I
     H --> M["POST /delete -> deletes drafts only"]
-    I --> N["POST /cancel -> status = cancelled"]
-    H --> N
+    I --> N["POST /cancel<br/>Listing cancelled; verified registrations retained;<br/>other active registrations cancelled"]
 ```
 
 Route and method map:
 
 | Route | Method | Model call | Ownership |
 |---|---|---|---|
-| `GET /org/opportunities` | `index` | `forOrganization(orgId)` | Own opportunities only |
+| `GET /org/opportunities` | `index` | `forOrganization(orgId)`, `HourModel::rosterForOrg` | Own opportunities and active registration roster; optional opportunity and status tabs |
 | `GET /org/opportunities/create` | `create` | none | organization role |
 | `POST /org/opportunities/create` | `store` | `create($data)` | `organization_id` from session |
 | `GET /org/opportunities/{id}/edit` | `edit` | `find($id)` then compare `organization_id` | 403 if not owner |
 | `POST /org/opportunities/{id}/edit` | `update` | `update($id, $orgId, $data)` | `WHERE id AND organization_id` |
-| `POST /org/opportunities/{id}/publish` | `publish` | `setStatus($id, $orgId, 'published')` | `WHERE id AND organization_id` |
-| `POST /org/opportunities/{id}/cancel` | `cancel` | `setStatus($id, $orgId, 'cancelled')` | `WHERE id AND organization_id` |
+| `POST /org/opportunities/{id}/publish` | `publish` | `publish($id, $orgId)` | Owned draft, approved organization and non-expired registration deadline |
+| `POST /org/opportunities/{id}/cancel` | `cancel` | `cancelOpportunity($id, $orgId)` | Owned published opportunity only |
 | `POST /org/opportunities/{id}/delete` | `delete` | `deleteDraft($id, $orgId)` | `WHERE ... AND status = 'draft'` |
 
-Cancelling does not currently notify registered volunteers or cancel their registrations (see gaps).
+Creation and editing validate inputs server-side and report validation, upload and persistence failures with flash feedback. The edit model locks the opportunity and its active registrations, rejects capacity below the current count, and blocks draft status while registrations remain. Editing after registration is permitted within these guards; cancelled and completed opportunities cannot be edited.
+
+Event cancellation runs in one transaction. It sets the owned published opportunity to `cancelled` and cancels only active registrations without verified hours. Verified registrations, verification metadata and official totals are preserved. After commit, `OrgOpportunityController::cancel` attempts a cancellation notification for each registration it cancelled. Repeated cancellation returns no successful transition and sends no additional cancellation notices.
 
 ## 4. Attendance and verification from the organization side
 
-See `docs/FLOW_REGISTRATION_AND_HOURS.md` sections 5 to 7. In short:
+See `docs/FLOW_REGISTRATION_AND_HOURS.md` sections 5 to 7.
 
 ```mermaid
 flowchart LR
-    A["/org/opportunities"] --> B["Attendance page<br/>/org/opportunities/{id}/attendance"]
+    A["/org/opportunities<br/>Owned active registration roster"] --> Combined["POST /org/hours/{id}/confirm<br/>Attendance and hours together"]
+    A --> B["Attendance page<br/>/org/opportunities/{id}/attendance"]
     B --> C["Mark Present / Absent / Excused"]
     B --> D["Verify hours"]
     B --> E["Reject hours"]
-    D --> F["/org/reports<br/>CSV and PDF export"]
+    D --> F["/org/reports<br/>Verified records; CSV/PDF routes"]
+    Combined --> F
 ```
 
 ## 5. Administrator actions
 
 Administrators open notifications on `/admin/notifications`. The shared inbox redirects admins there. Read actions use the signed-in owner ID. User activation submits the desired state and keeps the current directory filters.
+
+Contact Us submissions are stored in `contact_messages`. The dashboard shows recent requests, and `/admin/messages` shows the latest 50. Only administrators can read the message inbox.
 
 ```mermaid
 flowchart TD
@@ -106,9 +117,11 @@ See the README for local demo accounts. A fresh seed includes an application awa
 
 | Page group | Guest | Volunteer | Organization | Admin |
 |---|---|---|---|---|
-| Home, search, detail | yes | yes | yes | yes |
-| Register for opportunity | no (login prompt) | yes | no (403) | no (403) |
-| `/volunteer/*` | no | yes | no | no |
+| Home and search | yes | yes | yes | redirected to admin dashboard |
+| Published opportunity detail | yes | yes | yes | readable; registration action is role-protected |
+| Register for opportunity | login prompt | yes | yes, outside own organization | 403 |
+| Volunteer dashboard, registrations and hours | login prompt | yes | yes | 403 |
+| Saved and bookmark writes | login prompt | yes | 403 | 403 |
 | `/org/*` (except `/org/register` flow) | no | no | yes | no |
 | `/admin/*` | no | no | no | yes |
-| `/notifications` | no | yes | yes | yes |
+| `/notifications` | no | yes | yes | yes, redirected to `/admin/notifications` |
