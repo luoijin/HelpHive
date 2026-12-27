@@ -125,9 +125,9 @@ final class VolunteerController
     public function claimHours(int $id): void
     {
         $user = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
-        $hours = (float) ($_POST['hours'] ?? 0);
+        $hours = filter_var($_POST['hours'] ?? null, FILTER_VALIDATE_FLOAT);
 
-        if ($hours < 0.5 || $hours > 24) {
+        if ($hours === false || !is_finite($hours) || $hours < 0.5 || $hours > 24) {
             Flash::error('Please enter a valid hour claim between 0.5 and 24 hours.');
             redirect('/volunteer/hours');
         }

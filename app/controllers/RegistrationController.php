@@ -52,7 +52,7 @@ final class RegistrationController
         $user = Auth::requireRole(Auth::VOLUNTEER, Auth::ORGANIZATION);
 
         $oppModel = new OpportunityModel(Database::connection());
-        $opp = $oppModel->find($id);
+        $opp = $oppModel->findPublished($id);
 
         // Prevent organizers from registering for their own opportunity
         if (($user['role'] ?? '') === Auth::ORGANIZATION) {
@@ -63,8 +63,26 @@ final class RegistrationController
             }
         }
 
+        if (!$opp) {
+            http_response_code(404);
+            Flash::error('Opportunity not found.');
+            redirect('/opportunities');
+        }
+
+        [$input, $errors] = RegistrationModel::validateDetails($_POST);
+        if ($errors) {
+            http_response_code(422);
+            view('opportunities/register', [
+                'title' => 'Register: ' . $opp['title'] . ' — HelpHive',
+                'opportunity' => $opp,
+                'input' => $input,
+                'errors' => $errors,
+            ]);
+            return;
+        }
+
         $regModel = new RegistrationModel(Database::connection());
-        $result = $regModel->register($id, (int) $user['id']);
+        $result = $regModel->register($id, (int) $user['id'], $input);
         $title = $opp['title'] ?? 'Volunteer Activity';
 
         switch ($result) {

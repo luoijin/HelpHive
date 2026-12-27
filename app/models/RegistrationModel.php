@@ -4,6 +4,8 @@ declare(strict_types=1);
 /** Opportunity enrollment, capacity and volunteer registration history. */
 final class RegistrationModel
 {
+    public const TERMS_VERSION = 'registration-v1';
+
     public function __construct(private PDO $db) {}
 
     /**
@@ -11,8 +13,12 @@ final class RegistrationModel
      * If a cancelled registration exists for this volunteer, re-activates it.
      * @return string 'ok' | 'closed' | 'deadline' | 'full' | 'duplicate'
      */
-    public function register(int $opportunityId, int $volunteerId): string
+    public function register(int $opportunityId, int $volunteerId, array $details): string
     {
+        [$details, $errors] = self::validateDetails($details);
+        if ($errors) {
+            throw new InvalidArgumentException('Invalid registration details.');
+        }
         $this->db->beginTransaction();
         try {
             $st = $this->db->prepare(
@@ -33,7 +39,7 @@ final class RegistrationModel
                 'SELECT COUNT(*) FROM registrations WHERE opportunity_id = :id AND status = \'registered\''
             );
             $count->execute(['id' => $opportunityId]);
-            if ((int) $count->fetchColumn() >= (int) $opp['capacity']) { $this->db->rollBack(); return 'full'; }
+            $registeredCount = (int) $count->fetchColumn();
 
             // Check if a registration already exists for this volunteer and opportunity
             $checkExisting = $this->db->prepare(
@@ -42,12 +48,16 @@ final class RegistrationModel
             $checkExisting->execute(['o' => $opportunityId, 'v' => $volunteerId]);
             $existing = $checkExisting->fetch();
 
-            if ($existing) {
-                if ($existing['status'] === 'registered') {
-                    $this->db->rollBack();
-                    return 'duplicate';
-                }
+            if ($existing && $existing['status'] === 'registered') {
+                $this->db->rollBack();
+                return 'duplicate';
+            }
+            if ($registeredCount >= (int) $opp['capacity']) {
+                $this->db->rollBack();
+                return 'full';
+            }
 
+            if ($existing) {
                 // If previously cancelled, re-activate registration and reset attendance/hours record
                 $regId = (int) $existing['id'];
                 $up = $this->db->prepare(
@@ -68,6 +78,7 @@ final class RegistrationModel
                 );
                 $resetAh->execute(['r' => $regId]);
 
+                $this->saveDetails($regId, $details);
                 $this->db->commit();
                 return 'ok';
             }
@@ -82,13 +93,78 @@ final class RegistrationModel
             $this->db->prepare('INSERT INTO attendance_and_hours (registration_id) VALUES (:r)')
                      ->execute(['r' => $regId]);
 
+            $this->saveDetails($regId, $details);
             $this->db->commit();
             return 'ok';
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             $this->db->rollBack();
-            if ($e->getCode() === '23000') { return 'duplicate'; }
+            if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) { return 'duplicate'; }
             throw $e;
         }
+    }
+
+    /** Normalize untrusted form values; consent must be explicitly submitted. */
+    public static function validateDetails(array $raw): array
+    {
+        $input = [];
+        $errors = [];
+        foreach (['phone', 'reason', 'notes'] as $field) {
+            $value = $raw[$field] ?? '';
+            $input[$field] = is_string($value) ? trim($value) : '';
+            if (!is_string($value) || !mb_check_encoding($input[$field], 'UTF-8')
+                || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $input[$field])) {
+                $errors[$field] = 'Enter valid text.';
+            }
+        }
+        $digits = preg_replace('/\D/', '', $input['phone']);
+        if (mb_strlen($input['phone']) > 25 || !preg_match('/^\+?[0-9 ()\-\.]+$/D', $input['phone'])
+            || strlen($digits) < 7 || strlen($digits) > 15) {
+            $errors['phone'] = 'Enter a contact number with 7–15 digits (maximum 25 characters).';
+        }
+        foreach (['reason', 'notes'] as $field) {
+            if (mb_strlen($input[$field]) > 2000) {
+                $errors[$field] = 'Use at most 2,000 characters.';
+            }
+        }
+        foreach (['agree_attendance', 'agree_guidelines'] as $field) {
+            $input[$field] = ($raw[$field] ?? null) === '1' ? '1' : '';
+            if ($input[$field] !== '1') {
+                $errors[$field] = 'Please confirm this agreement.';
+            }
+        }
+        return [$input, $errors];
+    }
+
+    private function saveDetails(int $registrationId, array $details): void
+    {
+        $st = $this->db->prepare(
+            'INSERT INTO registration_details (registration_id, phone, reason, notes, consented_at, terms_version)
+             VALUES (:id, :phone, :reason, :notes, CURRENT_TIMESTAMP, :version)
+             ON DUPLICATE KEY UPDATE phone = VALUES(phone), reason = VALUES(reason), notes = VALUES(notes),
+                 consented_at = CURRENT_TIMESTAMP, terms_version = VALUES(terms_version)'
+        );
+        $st->execute(['id' => $registrationId, 'phone' => $details['phone'],
+            'reason' => $details['reason'] === '' ? null : $details['reason'],
+            'notes' => $details['notes'] === '' ? null : $details['notes'], 'version' => self::TERMS_VERSION]);
+    }
+
+    /** Private page-only data. Never merge into general registration or export queries. */
+    public function privateDetailsForViewer(int $viewerId, ?int $opportunityId = null): array
+    {
+        $st = $this->db->prepare(
+            'SELECT d.* FROM registration_details d
+             JOIN registrations r ON r.id = d.registration_id
+             JOIN opportunities o ON o.id = r.opportunity_id
+             JOIN organizations org ON org.id = o.organization_id
+             JOIN users viewer ON viewer.id = :viewer AND viewer.is_active = 1
+             WHERE viewer.role IN (\'volunteer\', \'organization\')
+               AND (r.volunteer_id = viewer.id OR (viewer.role = \'organization\' AND org.user_id = viewer.id))'
+             . ($opportunityId === null ? '' : ' AND o.id = :opportunity')
+        );
+        $params = ['viewer' => $viewerId];
+        if ($opportunityId !== null) { $params['opportunity'] = $opportunityId; }
+        $st->execute($params);
+        return array_column($st->fetchAll(), null, 'registration_id');
     }
 
     public function findById(int $id): ?array

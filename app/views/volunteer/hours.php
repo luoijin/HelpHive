@@ -75,7 +75,7 @@ $recordsList = $attendanceRecords ?? [];
                     <?php if (($row['verification_status'] ?? '') !== 'verified'): ?>
                       <form action="/volunteer/hours/<?= (int) $row['registration_id'] ?>/claim" method="POST" style="display: flex; gap: 6px; align-items: center; margin: 0;">
                         <?= Csrf::field() ?>
-                        <input type="number" step="0.5" min="0.5" max="24" name="hours" value="<?= e((string) ($row['hours_claimed'] ?: 3.0)) ?>" style="width: 70px; padding: 6px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm);" required>
+                        <input type="number" step="0.5" min="0.5" max="24" aria-label="Claimed hours for <?= e($row['title']) ?>" name="hours" value="<?= e((string) ($row['hours_claimed'] ?: 3.0)) ?>" style="width: 70px; padding: 6px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm);" required>
                         <button type="submit" class="btn btn-cause" style="padding: 6px 12px; font-size: 12px;">Claim</button>
                       </form>
                     <?php else: ?>

@@ -8,6 +8,8 @@ $opp = $opportunity ?? [
     'start_at' => '2026-10-31 07:00:00',
 ];
 $currentUser = Auth::user();
+$input = $input ?? [];
+$errors = $errors ?? [];
 $userEmail = $currentUser['email'] ?? '';
 if ($userEmail === '' && !empty($currentUser['id'])) {
     $u = (new UserModel(Database::connection()))->findById((int) $currentUser['id']);
@@ -47,55 +49,60 @@ if ($userEmail === '' && !empty($currentUser['id'])) {
 
           <div class="form-group">
             <label for="reg-full-name" class="form-field-label">Full Name <span class="text-danger">*</span></label>
-            <input type="text" id="reg-full-name" name="full_name" required placeholder="Enter your full name" value="<?= e($currentUser['name'] ?? '') ?>" class="form-control-unified">
+            <input type="text" id="reg-full-name" readonly value="<?= e($currentUser['name'] ?? '') ?>" class="form-control-unified">
           </div>
 
           <div class="form-group">
             <label for="reg-email" class="form-field-label">Email Address <span class="text-danger">*</span></label>
-            <input type="email" id="reg-email" name="email" required placeholder="johnSmith@example.com" value="<?= e($userEmail) ?>" class="form-control-unified">
+            <input type="email" id="reg-email" readonly value="<?= e($userEmail) ?>" class="form-control-unified">
           </div>
 
           <div class="form-group">
             <label for="reg-phone" class="form-field-label">Contact Number <span class="text-danger">*</span></label>
-            <input type="tel" id="reg-phone" name="phone" required placeholder="+63 9XX XXX XXXX" class="form-control-unified">
+            <input type="tel" id="reg-phone" name="phone" required maxlength="25" value="<?= e($input['phone'] ?? '') ?>" placeholder="+63 9XX XXX XXXX" class="form-control-unified" aria-invalid="<?= isset($errors['phone']) ? 'true' : 'false' ?>" aria-describedby="reg-phone-error">
+            <p id="reg-phone-error" class="text-danger" role="alert"><?= e($errors['phone'] ?? '') ?></p>
           </div>
         </div>
 
         <div class="form-section-block">
           <div class="form-section-header">
             <h2 class="form-section-title">A Few More Details</h2>
-            <p class="form-section-desc">Help the organizer coordinate activity logistics and preparation.</p>
+            <p class="form-section-desc">Help the organizer coordinate activity logistics and preparation. Your contact number, reason and notes are private to you and the hosting organization.</p>
           </div>
 
           <div class="form-group">
             <label for="reg-reason" class="form-field-label">Why would you like to volunteer?</label>
-            <textarea id="reg-reason" name="reason" rows="3" placeholder="Tell the organizer a little about your interest" class="form-control-unified"></textarea>
+            <textarea id="reg-reason" name="reason" rows="3" maxlength="2000" placeholder="Tell the organizer a little about your interest" class="form-control-unified" aria-invalid="<?= isset($errors['reason']) ? 'true' : 'false' ?>" aria-describedby="reg-reason-error"><?= e($input['reason'] ?? '') ?></textarea>
+            <p id="reg-reason-error" class="text-danger" role="alert"><?= e($errors['reason'] ?? '') ?></p>
           </div>
 
           <div class="form-group">
             <label for="reg-notes" class="form-field-label">Is there anything you want to ask or tell us?</label>
-            <textarea id="reg-notes" name="notes" rows="2" placeholder="Let us know what's on your mind" class="form-control-unified"></textarea>
+            <textarea id="reg-notes" name="notes" rows="2" maxlength="2000" placeholder="Let us know what's on your mind" class="form-control-unified" aria-invalid="<?= isset($errors['notes']) ? 'true' : 'false' ?>" aria-describedby="reg-notes-error"><?= e($input['notes'] ?? '') ?></textarea>
+            <p id="reg-notes-error" class="text-danger" role="alert"><?= e($errors['notes'] ?? '') ?></p>
           </div>
 
           <div class="checkbox-group">
             <label class="custom-checkbox">
-              <input type="checkbox" name="agree_attendance" required checked>
+              <input type="checkbox" name="agree_attendance" value="1" required <?= ($input['agree_attendance'] ?? '') === '1' ? 'checked' : '' ?> aria-invalid="<?= isset($errors['agree_attendance']) ? 'true' : 'false' ?>" aria-describedby="reg-attendance-error">
               <span class="checkmark"></span>
               <span class="checkbox-label">I confirm that I can attend the scheduled activity.</span>
             </label>
+            <p id="reg-attendance-error" class="text-danger" role="alert"><?= e($errors['agree_attendance'] ?? '') ?></p>
 
             <label class="custom-checkbox">
-              <input type="checkbox" name="agree_guidelines" required checked>
+              <input type="checkbox" name="agree_guidelines" value="1" required <?= ($input['agree_guidelines'] ?? '') === '1' ? 'checked' : '' ?> aria-invalid="<?= isset($errors['agree_guidelines']) ? 'true' : 'false' ?>" aria-describedby="reg-guidelines-error">
               <span class="checkmark"></span>
               <span class="checkbox-label">I agree to follow the organizer's instructions or safety guidelines.</span>
             </label>
+            <p id="reg-guidelines-error" class="text-danger" role="alert"><?= e($errors['agree_guidelines'] ?? '') ?></p>
           </div>
         </div>
 
         <div class="form-submit-block">
           <button type="submit" class="btn btn-primary btn-full org-submit-btn">Submit Registration</button>
           <p class="form-terms-text">
-            Review your details before submitting. You will receive a confirmation upon completion.
+            Review your details before submitting. Both confirmations are recorded with a timestamp (<?= e(RegistrationModel::TERMS_VERSION) ?>). You will receive a confirmation upon completion.
           </p>
         </div>
       </form>

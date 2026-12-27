@@ -3,6 +3,32 @@ declare(strict_types=1);
 
 final class AttendanceController
 {
+    /** POST /org/hours/{id}/confirm — record attendance and hours in one owner-scoped action. */
+    public function confirm(int $id): void
+    {
+        $user = Auth::requireRole(Auth::ORGANIZATION);
+        $orgId = $this->getOrgId($user);
+        $attendance = is_string($_POST['attendance_status'] ?? null) ? $_POST['attendance_status'] : '';
+        $notes = is_string($_POST['organizer_notes'] ?? null) ? trim($_POST['organizer_notes']) : '';
+        $rawHours = $_POST['hours_verified'] ?? null;
+        $hours = is_scalar($rawHours) && is_numeric($rawHours) ? (float) $rawHours : null;
+        $reg = (new RegistrationModel(Database::connection()))->findById($id);
+        if (!$reg || (int) $reg['organization_id'] !== $orgId || $id < 1 || mb_strlen($notes) > 2000 || !in_array($attendance, ['present','absent','excused'], true)
+            || ($attendance === 'present' && ($hours === null || $hours < 0.01 || round($hours, 2) !== $hours || $hours > 24))) {
+            Flash::error('Choose valid attendance and confirmed hours between 0.01 and 24.');
+            redirect('/org/opportunities');
+        }
+        $ok = (new HourModel(Database::connection()))->confirmForOrg($id, $orgId, (int) $user['id'], $attendance, $hours, $notes);
+        if ($ok) {
+            Notify::send((int) $reg['volunteer_id'], 'verification', $attendance === 'present'
+                ? "Your {$hours} service hours for '{$reg['opportunity_title']}' have been verified."
+                : "Your attendance for '{$reg['opportunity_title']}' was marked as {$attendance}.", '/volunteer/hours');
+            Flash::success($attendance === 'present' ? 'Volunteer hours verified.' : 'Attendance recorded.');
+        } else {
+            Flash::error('This registration cannot be confirmed. Check event timing, ownership, and verification status.');
+        }
+        redirect('/org/opportunities?opportunity=' . (int) $reg['opportunity_id']);
+    }
     private function getOrgId(array $user): int
     {
         return (new OrganizationModel(Database::connection()))->idForUser((int) $user['id']);
@@ -75,14 +101,14 @@ final class AttendanceController
     {
         $user = Auth::requireRole(Auth::ORGANIZATION);
         $orgId = $this->getOrgId($user);
-        $hours = (float) ($_POST['hours_verified'] ?? 0);
+        $hours = filter_var($_POST['hours_verified'] ?? null, FILTER_VALIDATE_FLOAT);
 
         $regModel = new RegistrationModel(Database::connection());
         $reg = $regModel->findById($id);
         $oppId = $reg ? (int) $reg['opportunity_id'] : 0;
         $redirectUrl = $oppId > 0 ? "/org/opportunities/{$oppId}/attendance" : '/org/opportunities';
 
-        if ($hours <= 0 || $hours > 24) {
+        if ($hours === false || !is_finite($hours) || $hours < 0.01 || $hours > 24 || round($hours, 2) !== $hours) {
             Flash::error('Verified hours must be greater than zero and at most 24 hours.');
             redirect($redirectUrl);
         }

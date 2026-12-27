@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 $opp = $opportunity ?? [];
 $attendees = $registrations ?? [];
+$privateDetails = (new RegistrationModel(Database::connection()))->privateDetailsForViewer((int) Auth::id(), (int) ($opp['id'] ?? 0));
 ?>
 <!-- MANAGE ATTENDANCE & VERIFY HOURS VIEW -->
 <section id="view-org-attendance" class="page-view active" style="display: block;">
@@ -38,13 +39,23 @@ $attendees = $registrations ?? [];
             </thead>
             <tbody>
               <?php foreach ($attendees as $reg): ?>
+                <?php $canChange = ($reg['registration_status'] ?? '') === 'registered' && strtotime($opp['start_at']) <= time() && ($reg['verification_status'] ?? '') !== 'verified'; ?>
                 <tr style="border-bottom: 1px solid var(--slate-border); font-size: 14px;">
-                  <td style="padding: 14px 16px; font-weight: 600;"><?= e($reg['volunteer_name']) ?></td>
+                  <td style="padding: 14px 16px; font-weight: 600;"><?= e($reg['volunteer_name']) ?>
+                    <?php if (isset($privateDetails[$reg['registration_id']])): $details = $privateDetails[$reg['registration_id']]; ?>
+                      <details><summary>Private registration details</summary>
+                        <p>Contact number: <?= e($details['phone']) ?></p>
+                        <p>Reason: <?= nl2br(e($details['reason'] ?? 'Not provided')) ?></p>
+                        <p>Notes: <?= nl2br(e($details['notes'] ?? 'Not provided')) ?></p>
+                        <p>Attendance and guidelines confirmed: <?= e($details['consented_at']) ?> (<?= e($details['terms_version']) ?>)</p>
+                      </details>
+                    <?php endif; ?>
+                  </td>
                   <td style="padding: 14px 16px; color: var(--slate-muted);"><?= e($reg['email']) ?></td>
                   <td style="padding: 14px 16px;">
                     <form action="/org/attendance/<?= (int) $reg['registration_id'] ?>" method="POST" style="margin: 0; display: inline-flex; gap: 4px;">
                       <?= Csrf::field() ?>
-                      <select name="attendance_status" onchange="this.form.submit()" style="padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--slate-border); font-size: 13px;">
+                      <select <?= !$canChange ? 'disabled' : '' ?> aria-label="Attendance for <?= e($reg['volunteer_name']) ?>" name="attendance_status" onchange="this.form.submit()" style="padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--slate-border); font-size: 13px;">
                         <option value="pending" <?= ($reg['attendance_status'] ?? '') === 'pending' ? 'selected' : '' ?>>Pending</option>
                         <option value="present" <?= ($reg['attendance_status'] ?? '') === 'present' ? 'selected' : '' ?>>Present</option>
                         <option value="absent" <?= ($reg['attendance_status'] ?? '') === 'absent' ? 'selected' : '' ?>>Absent</option>
@@ -66,14 +77,14 @@ $attendees = $registrations ?? [];
                       <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end;">
                         <form action="/org/hours/<?= (int) $reg['registration_id'] ?>/verify" method="POST" style="display: inline-flex; gap: 4px; margin: 0;">
                           <?= Csrf::field() ?>
-                          <input type="number" step="0.5" min="0.5" max="24" name="hours_verified" value="<?= e((string) ($reg['hours_claimed'] ?: 3.0)) ?>" style="width: 65px; padding: 4px 6px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm); font-size: 13px;" required <?= ($reg['attendance_status'] ?? '') !== 'present' ? 'disabled' : '' ?>>
-                          <button type="submit" class="btn btn-cause" style="padding: 4px 10px; font-size: 12px;" <?= ($reg['attendance_status'] ?? '') !== 'present' ? 'disabled title="Mark present first"' : '' ?>>
+                          <input type="number" step="0.5" min="0.5" max="24" aria-label="Verified hours for <?= e($reg['volunteer_name']) ?>" name="hours_verified" value="<?= e((string) ($reg['hours_claimed'] ?: 3.0)) ?>" style="width: 65px; padding: 4px 6px; border: 1px solid var(--slate-border); border-radius: var(--radius-sm); font-size: 13px;" required <?= (!$canChange || ($reg['attendance_status'] ?? '') !== 'present') ? 'disabled' : '' ?>>
+                          <button type="submit" class="btn btn-cause" style="padding: 4px 10px; font-size: 12px;" <?= (!$canChange || ($reg['attendance_status'] ?? '') !== 'present') ? 'disabled title="Mark present first"' : '' ?>>
                             Verify
                           </button>
                         </form>
                         <form action="/org/hours/<?= (int) $reg['registration_id'] ?>/reject" method="POST" style="margin: 0;">
                           <?= Csrf::field() ?>
-                          <button type="submit" class="btn" style="padding: 4px 8px; font-size: 12px; color: #ef4444; border: 1px solid #ef4444; border-radius: var(--radius-sm); background: none; cursor: pointer;">
+                          <button type="submit" <?= !$canChange ? 'disabled' : '' ?> class="btn" style="padding: 4px 8px; font-size: 12px; color: #ef4444; border: 1px solid #ef4444; border-radius: var(--radius-sm); background: none; cursor: pointer;">
                             Reject
                           </button>
                         </form>
